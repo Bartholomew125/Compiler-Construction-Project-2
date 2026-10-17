@@ -5,6 +5,10 @@ from odenc.ast import Program
 from odenc.langs import Language
 
 
+class Todo(Exception):
+    pass
+
+
 def parse(text: str, lang: Language):
     parser_mod = lang.import_module("parser")
     parser = Lark(

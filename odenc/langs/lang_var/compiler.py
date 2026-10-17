@@ -12,8 +12,28 @@ from odenc.ast import (
     BinaryOp,
     FuncCall,
     VarValue,
+    AddOp,
+    ArithmeticOp,
+    SubOp,
+    MulOp,
+    DivOp,
+    ModOp,
 )
 from odenc.interpreter import UnexpectedAstNode
+from odenc.x86_ast import (
+    X86Program,
+    X86Function,
+    DeclVar,
+    X86Block,
+    Variable,
+    Immediate,
+    X86Arg,
+    Instr,
+    Reg,
+    X86Instr,
+    Callq,
+    Deref,
+)
 
 
 class Compiler:
@@ -24,7 +44,15 @@ class Compiler:
         self.unique_number += 1
         return f"{name}_{self.unique_number}"
 
-    ###### Remove complex operations
+    def compile_program(self, prog: Program) -> X86Program:
+        # TODO: SemCheck missing!
+        rco = self.rco_program(prog)
+        sop = self.sop_program(rco)
+        asl = self.asl_program(sop)
+        return self.patch_program(asl)
+
+    ########################################################################
+    # RCO: REMOVE COMPLEX OPERANDS
     def rco_program(self, prog: Program) -> Program:
         body = self.rco_body(prog.body)
         return Program(body)
@@ -71,7 +99,7 @@ class Compiler:
                 return [], [], expr
 
             case Constant(value):
-                if need_atomic:
+                if need_atomic and not self.fits_into_32bit(value):
                     new_var = self.get_unique_name()
                     new_stmt = AssignStmt(new_var, Constant(value))
                     return [new_var], [new_stmt], VarValue(new_var)
@@ -110,3 +138,239 @@ class Compiler:
 
             case _:
                 raise UnexpectedAstNode(expr)
+
+    @staticmethod
+    def fits_into_32bit(value: int) -> bool:
+        return -(2**31) <= value < (2**31)
+
+    ########################################################################
+    # SOP: SELECT OPERATIONS
+    def sop_program(self, prog: Program) -> X86Program:
+        main_body = self.sop_body(prog.body)
+        return X86Program({"main": main_body})
+
+    def sop_body(self, body: Body) -> X86Function:
+        # we only support 64bit integers, so every variable needs exactly 8b of memory
+        var_decls = [DeclVar(var_name, 8) for var_name in body.var_decls]
+
+        block = self.sop_block(body.block)
+
+        # stack_frame_size is computed later
+        return X86Function(block, var_decls, stack_frame_size=0)
+
+    def sop_block(self, block: Block) -> X86Block:
+        instrs = []
+        for stmt in block.stmts:
+            instrs += self.sop_stmt(stmt)
+        return X86Block(instrs)
+
+    def sop_stmt(self, stmt: Stmt) -> list[X86Instr]:
+        match stmt:
+            case PrintStmt(expr):
+                arg = self.sop_atomic_expr_to_arg(expr)
+                return [
+                    Instr("movq", [arg, Reg("rdi")]),
+                    Callq("__odenc_runtime_print", 1),
+                ]
+
+            case AssignStmt(dest_name, Constant(value)):
+                return [Instr("movq", [Immediate(value), Variable(dest_name)])]
+
+            case AssignStmt(dest_name, VarValue(src_name)):
+                if src_name == dest_name:
+                    return []
+
+                return [Instr("movq", [Variable(src_name), Variable(dest_name)])]
+
+            case AssignStmt(dest_name, FuncCall("input", [])):
+                return [
+                    Callq("__odenc_runtime_input", 0),
+                    Instr("movq", [Reg("rax"), Variable(dest_name)]),
+                ]
+
+            case AssignStmt(dest_name, arith_op) if isinstance(arith_op, ArithmeticOp):
+                dest = Variable(dest_name)
+                left_arg = self.sop_atomic_expr_to_arg(arith_op.left)
+                right_arg = self.sop_atomic_expr_to_arg(arith_op.right)
+
+                match arith_op:
+                    case AddOp(_, _):
+                        return [
+                            Instr("movq", [left_arg, dest]),
+                            Instr("addq", [right_arg, dest]),
+                        ]
+
+                    case SubOp(_, _):
+                        return [
+                            Instr("movq", [left_arg, dest]),
+                            Instr("subq", [right_arg, dest]),
+                        ]
+
+                    case MulOp(_, _):
+                        return [
+                            Instr("movq", [left_arg, dest]),
+                            Instr("imulq", [right_arg, dest]),
+                        ]
+
+                    case DivOp(_, _):
+                        return [
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("cqto", []),
+                            Instr("idivq", [right_arg]),
+                            Instr("movq", [Reg("rax"), dest]),
+                        ]
+
+                    case ModOp(_, _):
+                        return [
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("cqto", []),
+                            Instr("idivq", [right_arg]),
+                            Instr("movq", [Reg("rdx"), dest]),
+                        ]
+
+                    case _:
+                        raise UnexpectedAstNode()
+
+            case _:
+                raise UnexpectedAstNode()
+
+    @staticmethod
+    def sop_atomic_expr_to_arg(expr: Expr) -> X86Arg:
+        match expr:
+            case VarValue(var_name):
+                return Variable(var_name)
+
+            case Constant(value):
+                return Immediate(value)
+
+            case _:
+                raise UnexpectedAstNode()  # only handle atomic expressions
+
+    ########################################################################
+    # ASL: ASSIGN LOCATIONS
+    def asl_program(self, prog: X86Program) -> X86Program:
+        main = prog.bodies["main"]
+        assert isinstance(main, X86Function)
+
+        main_body = self.asl_body(main)
+        return X86Program({"main": main_body})
+
+    def asl_body(self, body: X86Function) -> X86Function:
+        locations = {}
+        offset = 8
+
+        var_decls = []
+        for decl in body.var_decls:
+            locations[decl.name] = Deref("rbp", -offset)
+            offset += decl.size
+            var_decls.append(DeclVar(decl.name, decl.size, locations[decl.name]))
+
+        # align to 16 byte
+        offset = ((offset + 15) // 16) * 16
+
+        block = self.asl_block(body.block, locations)
+
+        # stack_frame_size is computed later
+        return X86Function(block, var_decls, stack_frame_size=offset)
+
+    def asl_block(self, block: X86Block, locations: dict[str, Deref]) -> X86Block:
+        instrs = [self.asl_instr(instr, locations) for instr in block.instrs]
+        return X86Block(instrs)
+
+    def asl_instr(self, instr: X86Instr, locations: dict[str, Deref]) -> X86Instr:
+        match instr:
+            case Instr(instr, args):
+                new_args = [self.asl_arg(arg, locations) for arg in args]
+                return Instr(instr, new_args)
+
+            case Callq(_, _):
+                return instr
+
+            case _:
+                raise UnexpectedAstNode()
+
+    def asl_arg(self, arg: X86Arg, locations: dict[str, Deref]) -> X86Arg:
+        match arg:
+            case Variable(var_name):
+                return locations[var_name]
+
+            case _:
+                return arg
+
+    ########################################################################
+    # PATCH: Fix to respect quirks of x86
+    def patch_program(self, prog: X86Program) -> X86Program:
+        main = prog.bodies["main"]
+        assert isinstance(main, X86Function)
+
+        body = self.patch_function(main)
+        return X86Program({"main": body})
+
+    def patch_function(self, func: X86Function) -> X86Function:
+        assert isinstance(func.stack_frame_size, int)
+        prelude = [
+            Instr("pushq", [Reg("rbp")]),
+            Instr("movq", [Reg("rsp"), Reg("rbp")]),
+            Instr("subq", [Immediate(func.stack_frame_size), Reg("rsp")]),
+        ]
+
+        for var_decl in func.var_decls:
+            assert var_decl.size == 8
+            assert isinstance(var_decl.location, Deref)
+            prelude.append(Instr("movq", [Immediate(0), var_decl.location]))
+
+        block = self.patch_block(func.block)
+
+        concl = [
+            Instr("addq", [Immediate(func.stack_frame_size), Reg("rsp")]),
+            Instr("popq", [Reg("rbp")]),
+            Instr("retq", []),
+        ]
+
+        block = X86Block(prelude + block.instrs + concl)
+        return X86Function(block, func.var_decls, func.stack_frame_size)
+
+    def patch_block(self, block: X86Block) -> X86Block:
+        instrs = []
+        for instr in block.instrs:
+            instrs += self.patch_instr(instr)
+
+        return X86Block(instrs)
+
+    def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
+        match instr:
+            # x86 support IMM64 is the target argument is a register
+            case Instr("movq", [Immediate(v), t]) if not self.fits_into_32bit(
+                v
+            ) and isinstance(t, Deref):
+                return [
+                    Instr("movq", [Immediate(v), Reg("rax")]),
+                    Instr("movq", [Reg("rax"), t]),
+                ]
+
+            # imulq may only have a memory access on the first operand
+            case Instr("imulq", [s, t]) if isinstance(t, Deref):
+                return [
+                    Instr("movq", [t, Reg("rax")]),
+                    Instr("imulq", [s, Reg("rax")]),
+                    Instr("movq", [Reg("rax"), t]),
+                ]
+
+            # division support no mnemonics
+            case Instr("idivq", [Immediate(c)]):
+                return [
+                    Instr("movq", [Immediate(c), Reg("rcx")]),
+                    Instr("idivq", [Reg("rcx")]),
+                ]
+
+            # x86 support only supports one argument with memory access
+            case Instr(mnemonic, [s, t]) if isinstance(s, Deref) and isinstance(
+                t, Deref
+            ):
+                return [
+                    Instr("movq", [s, Reg("rax")]),
+                    Instr(mnemonic, [Reg("rax"), t]),
+                ]
+
+            case _:
+                return [instr]

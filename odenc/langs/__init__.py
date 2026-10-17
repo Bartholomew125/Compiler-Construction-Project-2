@@ -1,9 +1,12 @@
 from abc import abstractmethod, ABC
 from importlib import import_module
+from pathlib import Path
 from typing import Any
 
 import odenc
 from odenc import Program
+from odenc.driver import assemble_and_link
+from odenc.x86_ast import X86Program
 
 
 class Language(ABC):
@@ -34,6 +37,16 @@ class Language(ABC):
     def compiler(self):
         mod = self.import_module("compiler")
         return mod.Compiler()
+
+    def compile(self, prog: str | Program) -> X86Program:
+        if isinstance(prog, str):
+            prog = self.parse(prog)
+
+        return self.compiler().compile_program(prog)
+
+    def compile_and_link(self, prog: str | Program, output_path: Path):
+        x86 = self.compile(prog)
+        assemble_and_link(x86, output_path)
 
 
 class LangInt(Language):
