@@ -20,6 +20,7 @@ from odenc.ast import (
     ModOp,
 )
 from odenc.interpreter import UnexpectedAstNode
+from odenc.langs.lang_var.pretty import PrettyPrinter
 from odenc.x86_ast import (
     X86Program,
     X86Function,
@@ -46,10 +47,11 @@ class Compiler:
 
     def compile_program(self, prog: Program) -> X86Program:
         # TODO: SemCheck missing!
-        rco = self.rco_program(prog)
-        sop = self.sop_program(rco)
-        asl = self.asl_program(sop)
-        return self.patch_program(asl)
+        prog_after_rco = self.rco_program(prog)
+        prog_after_isel = self.isel_program(prog_after_rco)
+        prog_after_asl = self.asl_program(prog_after_isel)
+        prof_after_patch = self.patch_program(prog_after_asl)
+        return prof_after_patch
 
     ########################################################################
     # RCO: REMOVE COMPLEX OPERANDS
@@ -144,30 +146,33 @@ class Compiler:
         return -(2**31) <= value < (2**31)
 
     ########################################################################
-    # SOP: SELECT OPERATIONS
-    def sop_program(self, prog: Program) -> X86Program:
-        main_body = self.sop_body(prog.body)
+    # ISEL: Instruction selection
+    def isel_program(self, prog: Program) -> X86Program:
+        main_body = self.isel_body(prog.body)
         return X86Program({"main": main_body})
 
-    def sop_body(self, body: Body) -> X86Function:
+    def isel_body(self, body: Body) -> X86Function:
         # we only support 64bit integers, so every variable needs exactly 8b of memory
         var_decls = [DeclVar(var_name, 8) for var_name in body.var_decls]
 
-        block = self.sop_block(body.block)
+        block = self.isel_block(body.block)
 
         # stack_frame_size is computed later
         return X86Function(block, var_decls, stack_frame_size=0)
 
-    def sop_block(self, block: Block) -> X86Block:
+    def isel_block(self, block: Block) -> X86Block:
         instrs = []
+        pretty = PrettyPrinter()
         for stmt in block.stmts:
-            instrs += self.sop_stmt(stmt)
+            instrs.append(Comment(pretty.pretty(stmt)))
+            instrs += self.isel_stmt(stmt)
+
         return X86Block(instrs)
 
-    def sop_stmt(self, stmt: Stmt) -> list[X86Instr]:
+    def isel_stmt(self, stmt: Stmt) -> list[X86Instr]:
         match stmt:
             case PrintStmt(expr):
-                arg = self.sop_atomic_expr_to_arg(expr)
+                arg = self.isel_atomic_expr_to_arg(expr)
                 return [
                     Instr("movq", [arg, Reg("rdi")]),
                     Callq("__odenc_runtime_print", 1),
@@ -190,8 +195,8 @@ class Compiler:
 
             case AssignStmt(dest_name, arith_op) if isinstance(arith_op, ArithmeticOp):
                 dest = Variable(dest_name)
-                left_arg = self.sop_atomic_expr_to_arg(arith_op.left)
-                right_arg = self.sop_atomic_expr_to_arg(arith_op.right)
+                left_arg = self.isel_atomic_expr_to_arg(arith_op.left)
+                right_arg = self.isel_atomic_expr_to_arg(arith_op.right)
 
                 match arith_op:
                     case AddOp(_, _):
@@ -235,7 +240,7 @@ class Compiler:
                 raise UnexpectedAstNode()
 
     @staticmethod
-    def sop_atomic_expr_to_arg(expr: Expr) -> X86Arg:
+    def isel_atomic_expr_to_arg(expr: Expr) -> X86Arg:
         match expr:
             case VarValue(var_name):
                 return Variable(var_name)
@@ -260,36 +265,58 @@ class Compiler:
         offset = 8
 
         var_decls = []
+        zero_init = []
         for decl in body.var_decls:
-            locations[decl.name] = Deref("rbp", -offset)
+            location = Deref("rbp", -offset)
+            locations[decl.name] = location
             offset += decl.size
             var_decls.append(DeclVar(decl.name, decl.size, locations[decl.name]))
+
+            assert decl.size == 8
+            zero_init.append(Instr("movq", [Immediate(0), location]))
 
         # align to 16 byte
         offset = ((offset + 15) // 16) * 16
 
-        block = self.asl_block(body.block, locations)
+        block_without_vars = self.resolve_vars_block(body.block, locations)
+
+        block_zero_initialized = X86Block(
+            [
+                Comment("Initialize variables:"),
+                *zero_init,
+                Comment("Function body:"),
+                *block_without_vars.instrs,
+            ]
+        )
 
         # stack_frame_size is computed later
-        return X86Function(block, var_decls, stack_frame_size=offset)
+        return X86Function(block_zero_initialized, var_decls, stack_frame_size=offset)
 
-    def asl_block(self, block: X86Block, locations: dict[str, Deref]) -> X86Block:
-        instrs = [self.asl_instr(instr, locations) for instr in block.instrs]
+    def resolve_vars_block(
+        self, block: X86Block, locations: dict[str, X86Arg]
+    ) -> X86Block:
+        assert all(not isinstance(x, Variable) for x in locations.values())
+        instrs = [self.resolve_vars_instr(instr, locations) for instr in block.instrs]
         return X86Block(instrs)
 
-    def asl_instr(self, instr: X86Instr, locations: dict[str, Deref]) -> X86Instr:
+    def resolve_vars_instr(
+        self, instr: X86Instr, locations: dict[str, X86Arg]
+    ) -> X86Instr:
         match instr:
             case Instr(instr, args):
-                new_args = [self.asl_arg(arg, locations) for arg in args]
+                new_args = [self.resolve_vars_arg(arg, locations) for arg in args]
                 return Instr(instr, new_args)
 
             case Callq(_, _):
                 return instr
 
+            case Comment(_):
+                return instr
+
             case _:
                 raise UnexpectedAstNode()
 
-    def asl_arg(self, arg: X86Arg, locations: dict[str, Deref]) -> X86Arg:
+    def resolve_vars_arg(self, arg: X86Arg, locations: dict[str, X86Arg]) -> X86Arg:
         match arg:
             case Variable(var_name):
                 return locations[var_name]
@@ -309,19 +336,16 @@ class Compiler:
     def patch_function(self, func: X86Function) -> X86Function:
         assert isinstance(func.stack_frame_size, int)
         prelude = [
+            Comment("Function prelude"),
             Instr("pushq", [Reg("rbp")]),
             Instr("movq", [Reg("rsp"), Reg("rbp")]),
             Instr("subq", [Immediate(func.stack_frame_size), Reg("rsp")]),
         ]
 
-        for var_decl in func.var_decls:
-            assert var_decl.size == 8
-            assert isinstance(var_decl.location, Deref)
-            prelude.append(Instr("movq", [Immediate(0), var_decl.location]))
-
         block = self.patch_block(func.block)
 
         concl = [
+            Comment("Function conclusion"),
             Instr("addq", [Immediate(func.stack_frame_size), Reg("rsp")]),
             Instr("popq", [Reg("rbp")]),
             Instr("retq", []),

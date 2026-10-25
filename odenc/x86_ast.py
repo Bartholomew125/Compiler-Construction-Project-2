@@ -5,7 +5,11 @@ from dataclasses import dataclass
 
 
 def indent_lines(lines, ws="    "):
-    return ws + f"\n{ws}".join([ln.strip() for blk in lines for ln in blk.splitlines()])
+    return (
+        ws
+        + f"\n{ws}".join([ln.strip() for blk in lines for ln in blk.splitlines()])
+        + "\n"
+    )
 
 
 def label_name(n: str) -> str:
@@ -21,8 +25,8 @@ class X86Program:
         if isinstance(self.bodies, dict):
             for label, body_or_block in self.bodies.items():
                 if label == "main":
-                    result += "\t.globl " + label_name("main") + "\n"
-                result += "\t.align 16\n"
+                    result += indent_lines([".globl " + label_name("main")])
+                result += indent_lines([".align 16"])
                 result += label_name(label) + ":\n"
                 result += str(body_or_block)
 
@@ -50,9 +54,13 @@ class X86Block:
         return indent_lines([str(s) for s in self.instrs] + ["", ""])
 
 
-@dataclass(frozen=True)
+# X86Instr is primarily a marker class for all instructions. Note that all subclasses should explicitly
+# use `@dataclass(frozen=True, eq=False)`. This ensures that no own __hash__ function is implemented.
+# It is crucial that we hash by id, rather than equality as, for instance, the liveness analysis relies on this!
+@dataclass(frozen=True, eq=False)
 class X86Instr:
-    pass
+    def __hash__(self) -> int:
+        return hash(id(self))
 
 
 @dataclass(frozen=True)
@@ -63,41 +71,42 @@ class X86Arg:
         return False
 
 
-@dataclass(frozen=True)
 class Location(X86Arg):
     pass
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
+class Comment(X86Instr):
+    text: str = ""
+
+    def __str__(self) -> str:
+        return f"\n# {self.text}"
+
+
+@dataclass(frozen=True, eq=False)
 class Instr(X86Instr):
     instr: str
     args: list[X86Arg]
-
-    def source(self):
-        return self.args[0]
-
-    def target(self):
-        return self.args[-1]
 
     def __str__(self):
         instr = self.instr + " " + ", ".join(str(a) for a in self.args)
         return instr
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class DeclVar(X86Instr):
     name: str
     size: int
-    location: None | Deref = None
+    location: None | Location = None
 
     def __str__(self):
         if self.location is None:
-            return f"/* variable {self.name} with {self.size}b */"
+            return f"# variable {self.name} with {self.size}b"
         else:
-            return f"/* decl variable {self.name} with {self.size}b located at {self.location} */"
+            return f"# decl variable {self.name} with {self.size}b located at {self.location}"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Callq(X86Instr):
     func: str
     num_args: int
@@ -106,7 +115,7 @@ class Callq(X86Instr):
         return f"callq {label_name(self.func)}"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class IndirectCallq(Instr):
     func: X86Arg
     num_args: int
@@ -115,8 +124,8 @@ class IndirectCallq(Instr):
         return f"callq *{self.func}"
 
 
-@dataclass(frozen=True)
-class JumpIf(Instr):
+@dataclass(frozen=True, eq=False)
+class JumpIf(X86Instr):
     cc: str
     label: str
 
@@ -124,24 +133,24 @@ class JumpIf(Instr):
         return f"j{self.cc} {label_name(self.label)}"
 
 
-@dataclass(frozen=True)
-class Jump(Instr):
+@dataclass(frozen=True, eq=False)
+class Jump(X86Instr):
     label: str
 
     def __str__(self):
         return f"jmp {label_name(self.label)}"
 
 
-@dataclass(frozen=True)
-class IndirectJump(Instr):
+@dataclass(frozen=True, eq=False)
+class IndirectJump(X86Instr):
     target: Location
 
     def __str__(self):
         return f"jmp *{self.target}"
 
 
-@dataclass(frozen=True)
-class TailJump(Instr):
+@dataclass(frozen=True, eq=False)
+class TailJump(X86Instr):
     func: X86Arg
     arity: int
 
@@ -183,7 +192,7 @@ class ByteReg(Reg):
 
 
 @dataclass(frozen=True)
-class Deref(X86Arg):
+class Deref(Location):
     reg: str
     offset: int
 

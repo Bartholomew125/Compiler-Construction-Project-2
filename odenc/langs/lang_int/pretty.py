@@ -43,8 +43,11 @@ class Indented:
 
 
 class PrettyPrinter:
-    def pretty(self, prog: Program):
-        return "\n".join(self.pretty_program(prog).pretty_lines())
+    def pretty(self, x: Program | Stmt):
+        if isinstance(x, Program):
+            return "\n".join(self.pretty_program(x).pretty_lines())
+        else:
+            return "\n".join(Indented(self.pretty_stmt(x)).pretty_lines())
 
     def pretty_program(self, prog: Program):
         return self.pretty_body(prog.body)
@@ -63,7 +66,7 @@ class PrettyPrinter:
 
         return items
 
-    def pretty_stmt(self, stmt: Stmt):
+    def pretty_stmt(self, stmt: Stmt) -> List[Line | Indented]:
         match stmt:
             case PrintStmt(expr):
                 pretty_expr = self.pretty_expr(expr, False)
