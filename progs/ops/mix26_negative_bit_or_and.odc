@@ -1,0 +1,2 @@
+// TEST {"expected_out": [-6]}
+print(-8 | 3 & 6);
