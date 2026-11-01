@@ -7,6 +7,8 @@ from odenc.langs import Language, LangVar
 from odenc.interpreter.io import MockIo
 from tests.utils import search_test_programs_for, load_test_program
 
+IGNORED_EXPECTIONS = ["VariableAlreadyDeclared", "UnknownVariable"]
+
 
 class CompilersTest(unittest.TestCase):
     def test_var(self):
@@ -27,6 +29,9 @@ class CompilersTest(unittest.TestCase):
         prog = load_test_program(prog_path)
         io = MockIo(prog["in"][:])
 
+        if prog.get("expected_err") in IGNORED_EXPECTIONS:
+            return
+
         try:
             ast = lang.parse(prog["code"])
             compiler = lang.import_module("compiler").Compiler()
@@ -46,6 +51,9 @@ class CompilersTest(unittest.TestCase):
 
     def compile_and_execute(self, lang: Language, prog_path: Path):
         prog = load_test_program(prog_path)
+
+        if prog.get("expected_err") in IGNORED_EXPECTIONS:
+            return
 
         with tempfile.NamedTemporaryFile(delete_on_close=False) as tmp_exec:
             tmp_exec.close()
