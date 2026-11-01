@@ -4,7 +4,11 @@ from odenc.ast import (
     BinAndOp,
     BinXorOp,
     Expr,
+    ShiftLeftOp,
+    ShiftRightOp,
+    ArithShiftRightOp,
 )
+from odenc.interpreter import to_int64
 
 
 class Interpreter(interpreter_var.Interpreter):
@@ -25,7 +29,21 @@ class Interpreter(interpreter_var.Interpreter):
                 value_right = self.interp_expr(right, ctx)
                 return value_left & value_right
 
-            # TODO: IMPLEMENT SHIFT OPS
+            case ShiftLeftOp(left, right):
+                value_left = self.interp_expr(left, ctx)
+                value_right = self.interp_expr(right, ctx)
+                # among all operations in this module, left shift is the only one, which may triggern an overflow; so use to_int64
+                return to_int64(value_left << (value_right & 0x3F))
+
+            case ShiftRightOp(left, right):
+                value_left = self.interp_expr(left, ctx)
+                value_right = self.interp_expr(right, ctx)
+                return (value_left % (1 << 64)) >> (value_right & 0x3F)
+
+            case ArithShiftRightOp(left, right):
+                value_left = self.interp_expr(left, ctx)
+                value_right = self.interp_expr(right, ctx)
+                return value_left >> (value_right & 0x3F)
 
             case _:
                 return super().interp_expr(expr, ctx)
