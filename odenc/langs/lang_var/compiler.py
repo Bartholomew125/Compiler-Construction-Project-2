@@ -34,6 +34,7 @@ from odenc.x86_ast import (
     X86Instr,
     Callq,
     Deref,
+    Comment,
 )
 
 
@@ -52,6 +53,9 @@ class Compiler:
         prog_after_asl = self.asl_program(prog_after_isel)
         prof_after_patch = self.patch_program(prog_after_asl)
         return prof_after_patch
+
+    def pretty_printer(self) -> PrettyPrinter:
+        return PrettyPrinter()
 
     ########################################################################
     # RCO: REMOVE COMPLEX OPERANDS
@@ -162,7 +166,7 @@ class Compiler:
 
     def isel_block(self, block: Block) -> X86Block:
         instrs = []
-        pretty = PrettyPrinter()
+        pretty = self.pretty_printer()
         for stmt in block.stmts:
             instrs.append(Comment(pretty.pretty(stmt)))
             instrs += self.isel_stmt(stmt)

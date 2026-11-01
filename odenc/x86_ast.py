@@ -188,7 +188,28 @@ def is_register(a: X86Arg) -> bool:
 
 @dataclass(frozen=True)
 class ByteReg(Reg):
-    pass
+    id: str
+
+    def __str__(self):
+        names = {
+            "rax": "al",
+            "rbx": "bl",
+            "rcx": "cl",
+            "rdx": "dl",
+            "rsi": "sil",
+            "rdi": "dil",
+            "rbp": "bpl",
+            "rsp": "spl",
+            "r8": "r8b",
+            "r9": "r9b",
+            "r10": "r10b",
+            "r11": "r11b",
+            "r12": "r12b",
+            "r13": "r13b",
+            "r14": "r14b",
+            "r15": "r15b",
+        }
+        return f"%{names[self.id]}"
 
 
 @dataclass(frozen=True)

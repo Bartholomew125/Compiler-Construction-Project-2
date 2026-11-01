@@ -94,3 +94,27 @@ class DivOp(ArithmeticOp): ...
 
 @dataclass
 class ModOp(ArithmeticOp): ...
+
+
+@dataclass
+class BinOrOp(ArithmeticOp): ...
+
+
+@dataclass
+class BinXorOp(ArithmeticOp): ...
+
+
+@dataclass
+class BinAndOp(ArithmeticOp): ...
+
+
+@dataclass
+class ShiftLeftOp(ArithmeticOp): ...
+
+
+@dataclass
+class ShiftRightOp(ArithmeticOp): ...
+
+
+@dataclass
+class ArithShiftRightOp(ArithmeticOp): ...

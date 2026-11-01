@@ -36,8 +36,8 @@ stmt: "print" "(" expr ")" ";"          -> stmt_print
 
 ?expr: expr_add
 
-?expr_add: expr "+" expr_mul            -> expr_add
-    | expr "-" expr_mul                 -> expr_sub
+?expr_add: expr_add "+" expr_mul        -> expr_add
+    | expr_add "-" expr_mul             -> expr_sub
     | expr_mul
 
 ?expr_mul: expr_mul "*" atom            -> expr_mul
