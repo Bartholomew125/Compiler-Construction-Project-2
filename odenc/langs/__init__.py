@@ -57,3 +57,8 @@ class LangInt(Language):
 class LangVar(Language):
     def name(self):
         return "var"
+
+
+class LangOps(Language):
+    def name(self):
+        return "ops"
