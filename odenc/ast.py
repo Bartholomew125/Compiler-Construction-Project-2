@@ -3,68 +3,68 @@ from dataclasses import dataclass, replace
 from typing import Self
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class AstNode: ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Program(AstNode):
     body: Body
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Body(AstNode):
     var_decls: list
     fun_decls: dict
     block: Block
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class VarDecls(AstNode):
     names: list[str]
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Stmt(AstNode): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class PrintStmt(Stmt):
     expr: Expr
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class AssignStmt(Stmt):
     name: str
     value: Expr
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Block(Stmt):
     stmts: list[Stmt]
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Expr(AstNode): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class Constant(Expr):
     value: int
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class VarValue(Expr):
     name: str
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class FuncCall(Expr):
     name: str
     args: list[Expr]
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class BinaryOp(Expr):
     left: Expr
     right: Expr
@@ -76,45 +76,45 @@ class BinaryOp(Expr):
 class ArithmeticOp(BinaryOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class AddOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class SubOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class MulOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class DivOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class ModOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class BinOrOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class BinXorOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class BinAndOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class ShiftLeftOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class ShiftRightOp(ArithmeticOp): ...
 
 
-@dataclass
+@dataclass(frozen=True, eq=False)
 class ArithShiftRightOp(ArithmeticOp): ...
