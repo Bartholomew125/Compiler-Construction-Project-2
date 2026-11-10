@@ -44,8 +44,8 @@ class Language(ABC):
 
         return self.compiler().compile_program(prog)
 
-    def compile_and_link(self, prog: str | Program, output_path: Path):
-        x86 = self.compile(prog)
+    def compile_and_link(self, prog: str | Program | X86Program, output_path: Path):
+        x86 = self.compile(prog) if not isinstance(prog, X86Program) else prog
         assemble_and_link(x86, output_path)
 
 
