@@ -1,0 +1,5 @@
+// TEST {"expected_out": [1, 8, 20, 0]}
+print(1 << 0);
+print(1 << 3);
+print(5 << 2);
+print(0 << 5);

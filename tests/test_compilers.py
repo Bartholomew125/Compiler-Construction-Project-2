@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 import subprocess as sp
-from odenc.langs import Language, LangVar
+from odenc.langs import Language, LangVar, LangOps
 from odenc.interpreter.io import MockIo
 from tests.utils import search_test_programs_for, load_test_program
 
@@ -13,6 +13,9 @@ IGNORED_EXPECTIONS = ["VariableAlreadyDeclared", "UnknownVariable"]
 class CompilersTest(unittest.TestCase):
     def test_var(self):
         self.compiler_test(LangVar())
+
+    def test_ops(self):
+        self.compiler_test(LangOps())
 
     def compiler_test(self, lang: Language):
         prog_files = search_test_programs_for(lang)

@@ -1,0 +1,2 @@
+// TEST {"expected_out": [17]}
+print(1 + (2 << 3));
