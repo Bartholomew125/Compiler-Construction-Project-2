@@ -38,6 +38,7 @@ from odenc.x86_ast import (
     Deref,
     Location,
     Comment,
+    ByteReg,
 )
 import odenc.langs.lang_var.register_alloc as ra
 
@@ -496,6 +497,9 @@ class Compiler(CompilerASL):
         match a:
             case Variable(_n) | Reg(_n):
                 return {a}
+
+            case ByteReg(r):
+                return {Reg(r)}
 
             case Immediate(_):
                 return set()

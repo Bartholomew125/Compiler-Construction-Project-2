@@ -10,9 +10,16 @@ from odenc.ast import (
     BinXorOp,
     ArithmeticOp,
 )
-from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_ops.pretty import PrettyPrinter
-from odenc.x86_ast import X86Instr, Variable, Instr, Deref, Reg, ByteReg, Immediate
+from odenc.x86_ast import (
+    X86Instr,
+    Variable,
+    Instr,
+    Reg,
+    ByteReg,
+    Immediate,
+    X86Arg,
+)
 
 
 class Compiler(compiler_var.Compiler):
@@ -20,6 +27,19 @@ class Compiler(compiler_var.Compiler):
         return PrettyPrinter()
 
     def isel_stmt(self, stmt: Stmt) -> list[X86Instr]:
+        def shift_sequence(instr: str, value: X86Arg, shift_by: X86Arg):
+            if isinstance(shift_by, Immediate):
+                return [
+                    Instr("movq", [value, dest]),
+                    Instr(instr, [shift_by, dest]),
+                ]
+
+            return [
+                Instr("movq", [value, dest]),
+                Instr("movq", [shift_by, Reg("rcx")]),
+                Instr(instr, [ByteReg("rcx"), dest]),
+            ]
+
         match stmt:
             case AssignStmt(dest_name, arith_op) if isinstance(arith_op, ArithmeticOp):
                 dest = Variable(dest_name)
@@ -46,47 +66,12 @@ class Compiler(compiler_var.Compiler):
                         ]
 
                     case ShiftLeftOp(_, _):
-                        return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("salq", [right_arg, dest]),
-                        ]
+                        return shift_sequence("salq", left_arg, right_arg)
 
                     case ShiftRightOp(_, _):
-                        return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("shrq", [right_arg, dest]),
-                        ]
+                        return shift_sequence("shrq", left_arg, right_arg)
 
                     case ArithShiftRightOp(_, _):
-                        return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("sarq", [right_arg, dest]),
-                        ]
+                        return shift_sequence("sarq", left_arg, right_arg)
 
         return super().isel_stmt(stmt)
-
-    def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
-        match instr:
-            case Instr(mnemonic, [shift_arg, value_arg]) if mnemonic in [
-                "salq",
-                "shrq",
-                "sarq",
-            ]:
-                match shift_arg:
-                    case ByteReg(_) | Immediate(_):
-                        return [instr]
-
-                    case Reg("rcx"):
-                        return [Instr(mnemonic, [ByteReg("rcx"), value_arg])]
-
-                    case Deref(_) | Reg(_):
-                        return [
-                            Instr("movq", [shift_arg, Reg("rcx")]),
-                            Instr(mnemonic, [ByteReg("rcx"), value_arg]),
-                        ]
-
-                    case _:
-                        raise UnexpectedAstNode(shift_arg)
-
-            case _:
-                return super().patch_instr(instr)
