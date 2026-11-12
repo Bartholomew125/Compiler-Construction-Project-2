@@ -9,13 +9,24 @@ class Todo(Exception):
     pass
 
 
+_ODENC_PARSER_CACHE = {}
+
+
 def parse(text: str, lang: Language):
     parser_mod = lang.import_module("parser")
-    parser = Lark(
-        parser_mod.GRAMMAR,
-        parser="lalr",
-        start="program",
-    )
+
+    global _ODENC_PARSER_CACHE
+    name = lang.name()
+    if name not in _ODENC_PARSER_CACHE:
+        parser = Lark(
+            parser_mod.GRAMMAR,
+            parser="lalr",
+            start="program",
+        )
+        _ODENC_PARSER_CACHE[name] = parser
+
+    else:
+        parser = _ODENC_PARSER_CACHE[name]
 
     try:
         tree = parser.parse(text)
