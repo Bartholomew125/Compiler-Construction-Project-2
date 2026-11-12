@@ -31,7 +31,7 @@ class Compiler(compiler_var.Compiler):
             if isinstance(shift_by, Immediate):
                 return [
                     Instr("movq", [value, dest]),
-                    Instr(instr, [shift_by, dest]),
+                    Instr(instr, [Immediate(shift_by.value % 64), dest]),
                 ]
 
             return [

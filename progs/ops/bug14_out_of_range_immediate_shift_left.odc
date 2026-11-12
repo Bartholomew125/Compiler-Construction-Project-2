@@ -1,0 +1,5 @@
+// TEST {"expected_out": [17592186044416]}
+var value;
+value = 1;
+value = value << 300;
+print(value);
