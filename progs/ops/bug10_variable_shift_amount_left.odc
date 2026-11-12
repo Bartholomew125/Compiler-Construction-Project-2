@@ -1,0 +1,6 @@
+// TEST {"expected_out": [6]}
+var value, amount;
+value = 3;
+amount = 1;
+amount = value << amount;
+print(amount);

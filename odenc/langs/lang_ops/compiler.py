@@ -35,8 +35,8 @@ class Compiler(compiler_var.Compiler):
                 ]
 
             return [
-                Instr("movq", [value, dest]),
                 Instr("movq", [shift_by, Reg("rcx")]),
+                Instr("movq", [value, dest]),
                 Instr(instr, [ByteReg("rcx"), dest]),
             ]
 
@@ -49,20 +49,23 @@ class Compiler(compiler_var.Compiler):
                 match arith_op:
                     case BinOrOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("orq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("orq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case BinXorOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("xorq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("xorq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case BinAndOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("andq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("andq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case ShiftLeftOp(_, _):

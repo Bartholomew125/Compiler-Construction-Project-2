@@ -210,20 +210,23 @@ class CompilerASL:
                 match arith_op:
                     case AddOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("addq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("addq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case SubOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("subq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("subq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case MulOp(_, _):
                         return [
-                            Instr("movq", [left_arg, dest]),
-                            Instr("imulq", [right_arg, dest]),
+                            Instr("movq", [left_arg, Reg("rax")]),
+                            Instr("imulq", [right_arg, Reg("rax")]),
+                            Instr("movq", [Reg("rax"), dest]),
                         ]
 
                     case DivOp(_, _):

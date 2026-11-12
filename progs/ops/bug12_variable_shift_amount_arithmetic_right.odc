@@ -1,0 +1,6 @@
+// TEST {"expected_out": [-8]}
+var value, amount;
+value = -16;
+amount = 1;
+amount = value >>> amount;
+print(amount);

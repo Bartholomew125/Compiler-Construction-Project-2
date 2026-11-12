@@ -1,0 +1,5 @@
+// TEST {"expected_out": [3]}
+var c;
+c = 1;
+c = 2 + c;
+print(c);
