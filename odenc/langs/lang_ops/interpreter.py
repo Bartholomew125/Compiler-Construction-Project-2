@@ -38,7 +38,7 @@ class Interpreter(interpreter_var.Interpreter):
             case ShiftRightOp(left, right):
                 value_left = self.interp_expr(left, ctx)
                 value_right = self.interp_expr(right, ctx)
-                return (value_left % (1 << 64)) >> (value_right & 0x3F)
+                return to_int64((value_left % (1 << 64)) >> (value_right & 0x3F))
 
             case ArithShiftRightOp(left, right):
                 value_left = self.interp_expr(left, ctx)
