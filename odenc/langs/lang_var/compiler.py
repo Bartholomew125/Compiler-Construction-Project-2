@@ -360,6 +360,7 @@ class CompilerASL:
             Comment("Function conclusion"),
             Instr("addq", [Immediate(func.stack_frame_size), Reg("rsp")]),
             Instr("popq", [Reg("rbp")]),
+            Instr("xorq", [Reg("rax"), Reg("rax")]),
             Instr("retq", []),
         ]
 
