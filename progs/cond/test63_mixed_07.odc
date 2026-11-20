@@ -1,0 +1,125 @@
+// TEST {"in":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24],"expected_out":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,9,10,1,0,0,50331648,8,15,22,0,8,6,0,272,8,272,8,0,0,280,19,456,8,0,0,9]}
+var v8, v3, v20, v12, v10, v15, v16, v1, v14, v18, v9, v4, v23, v7, v0, v22, v17, v5, v11, v19, v13, v2, v21, v6;
+v8 = input();
+print(v8);
+v3 = input();
+print(v3);
+v20 = input();
+print(v20);
+v12 = input();
+print(v12);
+v10 = input();
+print(v10);
+v15 = input();
+print(v15);
+v16 = input();
+print(v16);
+v1 = input();
+print(v1);
+v14 = input();
+print(v14);
+v18 = input();
+print(v18);
+v9 = input();
+print(v9);
+v4 = input();
+print(v4);
+v23 = input();
+print(v23);
+v7 = input();
+print(v7);
+v0 = input();
+print(v0);
+v22 = input();
+print(v22);
+v17 = input();
+print(v17);
+v5 = input();
+print(v5);
+v11 = input();
+print(v11);
+v19 = input();
+print(v19);
+v13 = input();
+print(v13);
+v2 = input();
+print(v2);
+v21 = input();
+print(v21);
+v6 = input();
+print(v6);
+if (v20 == v18) {
+  print(v22);
+  v16 = v12 - v1;
+  if (v10 >= v16) {
+    print(v8);
+    v20 = v2 & v17;
+    if (v18 >= v9) {
+      print(v10);
+      v0 = v7 & v16;
+    } else {
+      print(v21);
+      v6 = v19 * v10;
+    }
+  } else {
+    print(v4);
+    v11 = (v7 & v14 ? v20 - v5 : v15 + v2);
+  }
+} else {
+  print(v14);
+  v2 = (v0 | v4 ? v6 << v13 : v11 ^ v3);
+  if (v5 >= v19) {
+    print(v12);
+    v23 = (v2 | v22 ? v20 * v14 : v20 & v13);
+  } else {
+    print(v18);
+    v13 = (v7 & v12 ? v20 | v8 : v12 | v12);
+  }
+}
+print(v8);
+v3 = v21 >>> v4;
+print(v3);
+v20 = v1 >>> v22;
+print(v20);
+v12 = v2 << v3;
+print(v12);
+v10 = (v0 * v14 ? v0 ^ v16 : v0 << v10);
+print(v10);
+v15 = v7 | v0;
+print(v15);
+v16 = v5 | v19;
+print(v16);
+v1 = v17 >>> v22;
+print(v1);
+v14 = v6 & v14;
+print(v14);
+v18 = v7 ^ v10;
+print(v18);
+v9 = (v1 - v20 ? v11 | v10 : v17 >>> v0);
+print(v9);
+v4 = v22 * v17;
+print(v4);
+v23 = v14 >>> v3;
+print(v23);
+v7 = v9 | v4;
+print(v7);
+v0 = v22 - v14;
+print(v0);
+v22 = v1 >> v23;
+print(v22);
+v17 = (v11 & v2 ? v10 & v23 : v13 & v4);
+print(v17);
+v5 = v7 + v23;
+print(v5);
+v11 = v11 >>> v20;
+print(v11);
+v19 = v11 * v6;
+print(v19);
+v13 = v23 ^ v17;
+print(v13);
+v2 = v17 << v14;
+print(v2);
+v21 = v12 & v7;
+print(v21);
+v6 = v8 | v14;
+print(v6);

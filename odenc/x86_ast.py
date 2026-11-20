@@ -3,6 +3,8 @@ from __future__ import annotations
 from sys import platform
 from dataclasses import dataclass
 
+from odenc.interpreter import UnexpectedAstNode
+
 
 def indent_lines(lines, ws="    "):
     return (
@@ -23,15 +25,32 @@ class X86Program:
     def __str__(self):
         result = ""
         if isinstance(self.bodies, dict):
-            for label, body_or_block in self.bodies.items():
+            for label in sorted(
+                self.bodies.keys(),
+                key=lambda x: ("." in x, "concl" not in x, x.split(".")[-1] + x),
+            ):
+                result += "\n"
                 if label == "main":
                     result += indent_lines([".globl " + label_name("main")])
                 result += indent_lines([".align 16"])
-                result += label_name(label) + ":\n"
-                result += str(body_or_block)
+                result += label_name(label) + ":"
+                result += str(self.bodies[label])
 
         result += "\n"
         return result
+
+    def get_block(self, key) -> X86Block:
+        """If key points to a block, return the block; if it points to function return the function's block"""
+        func_or_block = self.bodies[key]
+        match func_or_block:
+            case X86Function(block, _, _):
+                return block
+
+            case X86Block(_):
+                return func_or_block
+
+            case _:
+                raise UnexpectedAstNode(key)
 
 
 @dataclass
@@ -45,13 +64,31 @@ class X86Function:
         result += str(self.block)
         return result
 
+    def get_instructions(self):
+        return self.block.get_instructions()
+
 
 @dataclass
 class X86Block:
     instrs: list[X86Instr]
 
     def __str__(self):
-        return indent_lines([str(s) for s in self.instrs] + ["", ""])
+        result = ""
+        tmp = []
+
+        for instr in self.instrs:
+            if isinstance(instr, AsmLabel):
+                result += indent_lines(tmp + ["", ""])
+                tmp = []
+                result += str(instr) + "\n"
+            else:
+                tmp.append(str(instr))
+
+        result += indent_lines(tmp + ["", ""])
+        return result
+
+    def get_instructions(self):
+        return [i for i in self.instrs if not isinstance(i, (Comment, AsmLabel))]
 
 
 # X86Instr is primarily a marker class for all instructions. Note that all subclasses should explicitly
@@ -73,6 +110,14 @@ class X86Arg:
 
 class Location(X86Arg):
     pass
+
+
+@dataclass(frozen=True, eq=False)
+class AsmLabel(X86Instr):
+    label: str
+
+    def __str__(self) -> str:
+        return f"{self.label}:"
 
 
 @dataclass(frozen=True, eq=False)

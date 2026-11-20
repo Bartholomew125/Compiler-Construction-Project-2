@@ -1,0 +1,2 @@
+// TEST {"in": [3, 4, 2], "expected_out": [16]}
+print(input() + input() == 7 && input() == 2 ? 16 : 17);

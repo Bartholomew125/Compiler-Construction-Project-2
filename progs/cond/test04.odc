@@ -1,0 +1,2 @@
+// TEST {"in": [5, 9], "expected_out": [3]}
+if (input() == 5 || input() == 6) { print(3); } else { print(4); }

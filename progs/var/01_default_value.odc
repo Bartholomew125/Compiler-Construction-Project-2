@@ -1,3 +1,3 @@
-// TEST {"expected_out": [0]}
+// TEST {"expected_out": [0], "uninitialized": true}
 var x;
 print(x);

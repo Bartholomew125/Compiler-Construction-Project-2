@@ -1,0 +1,2 @@
+// TEST {"in": [1], "expected_out": [29]}
+if (input() == 1 ? 1 : 0) { print(29); } else { print(30); }

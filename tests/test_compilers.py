@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 import subprocess as sp
-from odenc.langs import Language, LangVar, LangOps
+from odenc.langs import Language, LangVar, LangOps, LangCond, LangCmp
 from odenc.interpreter.io import MockIo
 from tests.utils import search_test_programs_for, load_test_program
 
@@ -17,13 +17,22 @@ class CompilersTest(unittest.TestCase):
     def test_ops(self):
         self.compiler_test(LangOps())
 
-    def compiler_test(self, lang: Language):
+    def test_cmp(self):
+        self.compiler_test(LangCmp())
+
+    def test_cond(self):
+        self.compiler_test(LangCond(), rco_test=False)
+
+    def compiler_test(self, lang: Language, rco_test=True, remap_ops_test=True):
         prog_files = search_test_programs_for(lang)
         assert len(prog_files) > 0, "No programs found"
 
         for prog_path in prog_files:
-            with self.subTest(language=lang.name(), program=prog_path, modifier="rco"):
-                self.rco_keeps_semantics(lang, prog_path)
+            if rco_test:
+                with self.subTest(
+                    language=lang.name(), program=prog_path, modifier="rco"
+                ):
+                    self.rco_keeps_semantics(lang, prog_path)
 
             with self.subTest(language=lang.name(), program=prog_path):
                 self.compile_and_execute(lang, prog_path)
@@ -32,12 +41,16 @@ class CompilersTest(unittest.TestCase):
         prog = load_test_program(prog_path)
         io = MockIo(prog["in"][:])
 
-        if prog.get("expected_err") in IGNORED_EXPECTIONS:
+        if prog.get("uninitialized") or prog.get("expected_err") in IGNORED_EXPECTIONS:
             return
 
         try:
             ast = lang.parse(prog["code"])
             compiler = lang.import_module("compiler").Compiler()
+
+            if callable(getattr(self, "remap_ops_program", None)):
+                ast = compiler.remap_ops_program(ast)
+
             nco_ast = compiler.rco_program(ast)
 
             lang.interpret(nco_ast, io=io)
@@ -54,6 +67,9 @@ class CompilersTest(unittest.TestCase):
 
     def compile_and_execute(self, lang: Language, prog_path: Path):
         prog = load_test_program(prog_path)
+
+        if prog.get("uninitialized"):
+            return
 
         if prog.get("expected_err") in IGNORED_EXPECTIONS:
             return

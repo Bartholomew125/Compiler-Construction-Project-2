@@ -1,0 +1,10 @@
+// TEST {"expected_out": [0]}
+if (0 != 7) {
+    if (2 != 2) {
+        print(1);
+    } else {
+        print(0);
+    }
+} else {
+    print(2);
+}

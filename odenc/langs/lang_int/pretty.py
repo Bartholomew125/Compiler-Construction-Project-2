@@ -49,7 +49,7 @@ class PrettyPrinter:
                 return "\n".join(self.pretty_program(x).pretty_lines())
             case Block(_):
                 return self.pretty(Program(Body([], {}, x)))
-            case AssignStmt(_, _) | PrintStmt(_):
+            case Stmt():
                 return "\n".join(Indented(self.pretty_stmt(x)).pretty_lines())
             case _:
                 raise UnexpectedAstNode(x)

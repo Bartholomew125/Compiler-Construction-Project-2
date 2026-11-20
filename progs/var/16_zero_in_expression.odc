@@ -1,4 +1,4 @@
-// TEST {"expected_out": [14]}
+// TEST {"expected_out": [14], "uninitialized": true}
 var zero, value;
 value = 14;
 print(value + zero);

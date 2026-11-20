@@ -1,0 +1,3 @@
+// TEST {"in": [0, 0, 11], "expected_out": [0, 0]}
+print(input() && input());
+print(input());

@@ -1,0 +1,2 @@
+// TEST {"in": [7], "expected_out": [10]}
+if (input() == 7) { print(10); } else { print(20); }

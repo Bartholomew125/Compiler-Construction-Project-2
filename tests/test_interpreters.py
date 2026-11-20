@@ -2,7 +2,7 @@ import unittest
 from pathlib import Path
 from typing import Callable
 
-from odenc.langs import Language, LangInt, LangVar, LangOps
+from odenc.langs import Language, LangInt, LangVar, LangOps, LangCmp, LangCond
 from odenc.interpreter.io import MockIo
 from odenc import Program
 from tests.utils import search_test_programs_for, load_test_program
@@ -17,6 +17,12 @@ class InterpretersTest(unittest.TestCase):
 
     def test_ops(self):
         self.interpreter_test(LangOps())
+
+    def test_cmp(self):
+        self.interpreter_test(LangCmp())
+
+    def test_cond(self):
+        self.interpreter_test(LangCond())
 
     def interpreter_test(self, lang: Language):
         prog_files = search_test_programs_for(lang)

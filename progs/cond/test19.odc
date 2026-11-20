@@ -1,0 +1,2 @@
+// TEST {"in": [2, 4], "expected_out": [38]}
+if (input() + 1 == 3 && input() * 2 == 8) { print(38); } else { print(39); }

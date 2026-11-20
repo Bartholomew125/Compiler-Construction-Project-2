@@ -73,48 +73,129 @@ class BinaryOp(Expr):
         return replace(self, **kwargs)
 
 
+### Arith
 class ArithmeticOp(BinaryOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class AddOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class SubOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class MulOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class DivOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class ModOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
+### BitOps
+
+
 class BinOrOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class BinXorOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class BinAndOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
+### Shift
+
+
 class ShiftLeftOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class ShiftRightOp(ArithmeticOp): ...
 
 
-@dataclass(frozen=True, eq=False)
 class ArithShiftRightOp(ArithmeticOp): ...
+
+
+### Comparison
+
+
+class CompareOp(BinaryOp): ...
+
+
+class CmpEq(CompareOp): ...
+
+
+class CmpNe(CompareOp): ...
+
+
+class CmpLs(CompareOp): ...
+
+
+class CmpLe(CompareOp): ...
+
+
+class CmpGt(CompareOp): ...
+
+
+class CmpGe(CompareOp): ...
+
+
+### Conditional
+
+
+class LogicalAnd(BinaryOp): ...
+
+
+class LogicalOr(BinaryOp): ...
+
+
+@dataclass(frozen=True, eq=False)
+class IfStmt(Stmt):
+    condition: Expr
+    true: Block
+    false: Block
+
+
+@dataclass(frozen=True, eq=False)
+class IfThenElseExpr(Expr):
+    condition: Expr
+    true: Expr
+    false: Expr
+
+
+@dataclass(frozen=True, eq=False)
+class BlockExpr(Expr):
+    before: Block
+    expr: Expr
+
+
+@dataclass(frozen=True, eq=False)
+class CProgram(AstNode):
+    frags: dict[str, Fragment]
+    var_decls: dict[str, list]
+
+
+@dataclass(frozen=True, eq=False)
+class Fragment(AstNode):
+    block: Block
+    tail: TailStmt
+
+
+class TailStmt(Stmt): ...
+
+
+@dataclass(frozen=True, eq=False)
+class Return(TailStmt):
+    expr: Expr
+
+
+@dataclass(frozen=True, eq=False)
+class Goto(TailStmt):
+    label: str
+
+
+@dataclass(frozen=True, eq=False)
+class IfGoto(TailStmt):
+    compare: CompareOp
+    true: Goto
+    false: Goto

@@ -62,3 +62,13 @@ class LangVar(Language):
 class LangOps(Language):
     def name(self):
         return "ops"
+
+
+class LangCmp(Language):
+    def name(self):
+        return "cmp"
+
+
+class LangCond(Language):
+    def name(self):
+        return "cond"

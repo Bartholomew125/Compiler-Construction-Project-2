@@ -1,0 +1,2 @@
+// TEST {"in": [2, 9, 4, 5], "expected_out": [8]}
+print(input() == 1 || (input() == 2 ? input() + input() : input() * 2));

@@ -1,0 +1,2 @@
+// TEST {"in": [4], "expected_out": [30]}
+print(input() == 4 ? 30 : 40);

@@ -249,7 +249,7 @@ class CompilerASL:
                         raise UnexpectedAstNode()
 
             case _:
-                raise UnexpectedAstNode()
+                raise UnexpectedAstNode(stmt)
 
     @staticmethod
     def isel_atomic_expr_to_arg(expr: Expr) -> X86Arg:
@@ -261,7 +261,7 @@ class CompilerASL:
                 return Immediate(value)
 
             case _:
-                raise UnexpectedAstNode()  # only handle atomic expressions
+                raise UnexpectedAstNode(expr)  # only handle atomic expressions
 
     ########################################################################
     # ASL: ASSIGN LOCATIONS
@@ -326,7 +326,7 @@ class CompilerASL:
                 return instr
 
             case _:
-                raise UnexpectedAstNode()
+                raise UnexpectedAstNode(instr)
 
     def resolve_vars_arg(self, arg: X86Arg, locations: dict[str, X86Arg]) -> X86Arg:
         match arg:
@@ -434,16 +434,18 @@ class Compiler(CompilerASL):
     #############################################################################
     # Liveness Analysis
     def la_block(
-        self, block: X86Block
+        self, block: X86Block, after: set[Location] | None = None
     ) -> tuple[set[Location], dict[X86Instr, set[Location]]]:
         live_after = dict()
 
-        before = set()
-        for instr in reversed(block.instrs):
-            live_after[instr] = before
-            before = self.la_live_before_instr(instr, before)
+        if after is None:
+            after = set()
 
-        return before, live_after
+        for instr in reversed(block.instrs):
+            live_after[instr] = after
+            after = self.la_live_before_instr(instr, after)
+
+        return after, live_after
 
     def la_live_before_instr(
         self,
@@ -459,6 +461,8 @@ class Compiler(CompilerASL):
     def la_instr_reads_from(self, instr: X86Instr) -> set[Location]:
         match instr:
             case Instr("movq", [s, _]):
+                return self.la_argument_to_location(s)
+            case Instr(instr, [s, _]) if instr.startswith("cmov"):
                 return self.la_argument_to_location(s)
             case Instr("idivq", [s]):
                 return {Reg("rax"), Reg("rdx")} | self.la_argument_to_location(s)
@@ -485,12 +489,10 @@ class Compiler(CompilerASL):
                 return self.la_argument_to_location(t)
             case Instr(_, [_, t]):
                 return self.la_argument_to_location(t)
-            case Callq(_, num_args):
-                # TODO: revisit, likely okay
-                assert num_args <= len(ra.CALLCONV_ARG_REGISTERS)
-                return {Reg("rax")} | set(
-                    (Reg(r) for r in ra.CALLCONV_CALLER_SAVED_FOR_RA)
-                )
+            case Callq(_, _):
+                return set(Reg(r) for r in ra.CALLCONV_CALLER_SAVED_FOR_RA) | {
+                    Reg("rax")
+                }
             case Comment(_):
                 return set()
             case _:
@@ -516,8 +518,11 @@ class Compiler(CompilerASL):
     ) -> nx.Graph:
         graph = nx.Graph()
         for instr, locs_live_after_instr in live_after.items():
+            for v in locs_live_after_instr:
+                graph.add_node(v)
+
             match instr:
-                case Instr("movq", [s, t]):
+                case Instr(mnemonic, [s, t]) if mnemonic.startswith(("mov", "cmov")):
                     for v in locs_live_after_instr:
                         if v != t and s != t:
                             graph.add_edge(t, v)
@@ -533,19 +538,20 @@ class Compiler(CompilerASL):
     #############################################################################
     # Register Allocation
     def ra_program(self, p: X86Program) -> X86Program:
-        main_with_vars = p.bodies["main"]
-        assert isinstance(main_with_vars, X86Function)
-
-        main = self.ra_function(main_with_vars)
+        main = self.ra_function(p, "main")
         return X86Program({"main": main})
 
-    def ra_function(self, func: X86Function) -> X86Function:
+    def ra_function(self, prog: X86Program, func_name: str) -> X86Function:
+        func = prog.bodies[func_name]
+        assert isinstance(func, X86Function)
+
         need_init, live_after = self.la_block(func.block)
+        # assert len(need_init) == 0, "Todo: we currently do not support uninitialized variables"
         interference_graph = self.la_interference_graph(live_after)
 
         variables = set(Variable(x.name) for x in func.var_decls)
 
-        (color, spills) = color_graph(interference_graph, variables)
+        (color, spills) = ra.color_graph(interference_graph, variables)
 
         callee_saved_regs = sorted(
             self.ra_used_callee_saved_registers(variables, color)
@@ -558,12 +564,6 @@ class Compiler(CompilerASL):
             x.id: self.ra_identify_home(color[x], 8 + 8 * num_callee) for x in variables
         }
 
-        zero_initialize = [
-            Instr("movq", [Immediate(0), locations[var.id]])
-            for var in need_init
-            if isinstance(var, Variable)
-        ]
-
         stack_space = self.align(8 * (num_callee + len(spills)), 16) - 8 * num_callee
 
         block_with_vars = self.resolve_vars_block(func.block, locations)
@@ -572,8 +572,6 @@ class Compiler(CompilerASL):
             [
                 Comment("Save callee-saved variables:"),
                 *push_callee_saved,
-                Comment("Initialize variables:"),
-                *zero_initialize,
                 Comment("Function body:"),
                 *block_with_vars.instrs,
                 Comment("Restore callee-saved variables:"),
@@ -608,45 +606,3 @@ class Compiler(CompilerASL):
                 result.add(ra.REGISTERS_FOR_RA[color[x]])
 
         return result
-
-
-def color_graph(
-    graph: nx.Graph, variables: set[Location]
-) -> tuple[dict[Location, int], set[Location]]:
-    def chose_first_available(unavailable):
-        i = 0
-        while i in unavailable:
-            i += 1
-        return i
-
-    spills = set()
-    unavail_colors = {}
-
-    for var in variables:
-        if not graph.has_node(var):
-            graph.add_node(var)
-
-    queue = []
-    color = {}
-    for r in ra.REGISTERS_FOR_RA:
-        color[Reg(r)] = ra.REGISTER_COLORS[r]
-
-    for x in variables:
-        adj_reg = [y for y in graph.adj[x] if isinstance(y, Reg)]
-        unavail_colors[x] = set().union([ra.REGISTER_COLORS[r.id] for r in adj_reg])
-        queue.append(x)
-
-    while queue:  # n iterations
-        # this is horrible; replace with PQ:
-        queue.sort(key=lambda u: len(unavail_colors[u]))
-        v = queue.pop()
-        c = chose_first_available(unavail_colors[v])
-        color[v] = c
-        if c >= len(ra.REGISTERS_FOR_RA):
-            spills.add(v)
-
-        for u in graph.adj[v]:  # n iterations
-            if not isinstance(u, Reg):
-                unavail_colors[u].add(c)
-
-    return color, spills
