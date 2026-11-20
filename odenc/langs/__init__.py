@@ -72,3 +72,13 @@ class LangCmp(Language):
 class LangCond(Language):
     def name(self):
         return "cond"
+
+
+class LangCondFTO(Language):
+    def name(self):
+        return "cond_fto"
+
+
+class LangCondCMov(Language):
+    def name(self):
+        return "cond_cmov"

@@ -164,6 +164,13 @@ class IfThenElseExpr(Expr):
 
 
 @dataclass(frozen=True, eq=False)
+class CMovIfThenElseExpr(Expr):
+    condition: CompareOp
+    true: Expr
+    false: Expr
+
+
+@dataclass(frozen=True, eq=False)
 class BlockExpr(Expr):
     before: Block
     expr: Expr
