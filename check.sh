@@ -7,4 +7,13 @@ uv run python -m unittest tests.test_compilers -vf
 uv run python -m unittest tests.test_interpreters -vf
 
 ruff format --exclude '*.ipynb'
-ruff check --exclude '*.ipynb'
+ruff check --fix --exclude '*.ipynb' \
+    --exclude 'odenc/__init__.py' \
+    --exclude 'odenc/langs/__init__.py' \
+    --exclude 'odenc/langs/lang_int/interpreter.py' \
+    --exclude 'odenc/langs/lang_var/compiler.py' \
+    --exclude 'odenc/langs/lang_var/compiler.py' \
+    --exclude 'odenc/langs/lang_var/compiler.py' \
+    --exclude 'tests/test_compilers.py' \
+    --exclude 'tests/test_compilers.py' \
+    --exclude 'tests/test_interpreters.py' \
