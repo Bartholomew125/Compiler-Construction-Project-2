@@ -38,3 +38,23 @@ expressions can therefore be evaluted before the comparisson, without
 introducing any behavioral change. One minor detail is that 7 is a constant.
 Since the instruction doesn't allow immediates, we must move it to a register,
 but that is an easy fix.
+
+== c)
+mark_cmov_ternary_program is implemented following the exact same structure as
+other compiler phases. It traverses the AST starting from Program, Body, Block,
+Stmt, and finally Expr, to systematically find IfThenElseExpr nodes. Nothing interesting
+really happens at the higher levels, as the implementation mainly reconstructs the
+program by recursively through the children.
+
+At the statement level we only handle two nodes, AssignStmt and IfStmt. PrintStmt 
+cannot contain complex expressions after rco and is therefore skipped. However, the
+real transformation happens at expression level, where selected IfThenElseExpr nodes
+are replaced with CmovIfThenElseExpr nodes. The exercise asks for a simplified
+implementation, so for an IfThenElseExpr to be marked, it must fulfill the following
+conditions:
+1. The condition must be a CompareOp
+2. The true expression must either be a variable or a constant
+3. The false expression must either be a variable or a constant
+
+If all three are met, a CmovIfThenElseExpr node is returned, updating the inner expression
+of the parent node, otherwise the expression is not changed.
