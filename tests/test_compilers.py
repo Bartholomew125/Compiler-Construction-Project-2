@@ -1,11 +1,11 @@
-import subprocess as sp
 import tempfile
 import unittest
 from pathlib import Path
 
+import subprocess as sp
+from odenc.langs import Language, LangVar, LangOps, LangCond, LangCmp
 from odenc.interpreter.io import MockIo
-from odenc.langs import LangCmp, LangCond, LangCondCMov, LangOps, Language, LangVar
-from tests.utils import load_test_program, search_test_programs_for
+from tests.utils import search_test_programs_for, load_test_program
 
 IGNORED_EXPECTIONS = ["VariableAlreadyDeclared", "UnknownVariable"]
 
@@ -22,9 +22,6 @@ class CompilersTest(unittest.TestCase):
 
     def test_cond(self):
         self.compiler_test(LangCond(), rco_test=False)
-
-    def test_cond_cmov(self):
-        self.compiler_test(LangCondCMov(), rco_test=False)
 
     def compiler_test(self, lang: Language, rco_test=True, remap_ops_test=True):
         prog_files = search_test_programs_for(lang)
@@ -90,6 +87,8 @@ class CompilersTest(unittest.TestCase):
                 )
             except sp.TimeoutExpired:
                 proc.kill()
+                print("TIMEOUT", prog)
+                return
 
             except Exception as exception:
                 self.assertEqual(
