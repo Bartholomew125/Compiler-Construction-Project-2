@@ -13,3 +13,4 @@ a.out
 runtime/*.o
 
 uv.lock
+report.pdf
