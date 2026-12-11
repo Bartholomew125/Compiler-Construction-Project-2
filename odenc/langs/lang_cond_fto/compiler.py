@@ -1,7 +1,7 @@
 import odenc.langs.lang_cond.compiler as compiler_cond
 from odenc import Program
 from odenc.interpreter import UnexpectedAstNode
-from odenc.x86_ast import X86Program, X86Block, Jump, AsmLabel, Comment
+from odenc.x86_ast import AsmLabel, Comment, Jump, X86Block, X86Program
 
 
 class Compiler(compiler_cond.Compiler):

@@ -1,11 +1,11 @@
 from odenc.ast import (
-    BinOrOp,
-    ShiftLeftOp,
-    ShiftRightOp,
     ArithShiftRightOp,
-    BinXorOp,
     BinAndOp,
     BinaryOp,
+    BinOrOp,
+    BinXorOp,
+    ShiftLeftOp,
+    ShiftRightOp,
 )
 from odenc.langs.lang_var.pretty import PrettyPrinter as PrettyPrinterVar
 

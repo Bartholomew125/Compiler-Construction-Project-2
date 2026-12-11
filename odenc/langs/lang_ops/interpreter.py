@@ -1,12 +1,12 @@
 import odenc.langs.lang_var.interpreter as interpreter_var
 from odenc.ast import (
-    BinOrOp,
+    ArithShiftRightOp,
     BinAndOp,
+    BinOrOp,
     BinXorOp,
     Expr,
     ShiftLeftOp,
     ShiftRightOp,
-    ArithShiftRightOp,
 )
 from odenc.interpreter import to_int64
 

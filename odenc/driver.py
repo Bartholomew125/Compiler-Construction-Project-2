@@ -1,6 +1,7 @@
-import tempfile
 import subprocess as sp
+import tempfile
 from pathlib import Path
+
 from odenc.x86_ast import X86Program
 
 

@@ -1,6 +1,7 @@
 from lark import v_args
-from odenc.ast import Body, AssignStmt, VarValue
+
 import odenc.langs.lang_int.parser as parser_int
+from odenc.ast import AssignStmt, Body, VarValue
 
 GRAMMAR = (
     parser_int.GRAMMAR

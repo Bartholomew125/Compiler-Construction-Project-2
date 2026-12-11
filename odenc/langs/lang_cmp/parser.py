@@ -1,12 +1,13 @@
 from lark import v_args
+
 import odenc.langs.lang_ops.parser as parser_ops
 from odenc.ast import (
     CmpEq,
-    CmpNe,
-    CmpLs,
+    CmpGe,
     CmpGt,
     CmpLe,
-    CmpGe,
+    CmpLs,
+    CmpNe,
 )
 
 GRAMMAR = (

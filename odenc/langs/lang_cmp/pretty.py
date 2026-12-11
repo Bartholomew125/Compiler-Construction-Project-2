@@ -1,11 +1,11 @@
 from odenc.ast import (
     BinaryOp,
     CmpEq,
-    CmpNe,
-    CmpLs,
+    CmpGe,
     CmpGt,
     CmpLe,
-    CmpGe,
+    CmpLs,
+    CmpNe,
 )
 from odenc.langs.lang_ops.pretty import PrettyPrinter as PrettyPrinterOps
 

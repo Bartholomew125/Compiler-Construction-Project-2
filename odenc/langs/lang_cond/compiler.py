@@ -1,53 +1,51 @@
-from typing import Tuple, List
-
 import networkx as nx
 from networkx import DiGraph
 
 import odenc.langs.lang_cmp.compiler as compiler_cmp
 from odenc import Program
 from odenc.ast import (
-    Stmt,
     AssignStmt,
-    IfStmt,
-    Expr,
-    IfThenElseExpr,
-    Body,
-    Block,
-    LogicalOr,
-    Constant,
-    LogicalAnd,
     BinaryOp,
-    FuncCall,
-    VarValue,
-    PrintStmt,
+    Block,
     BlockExpr,
-    Fragment,
-    Goto,
-    TailStmt,
-    CProgram,
-    Return,
-    CompareOp,
-    IfGoto,
+    Body,
     CmpNe,
+    CompareOp,
+    Constant,
+    CProgram,
+    Expr,
+    Fragment,
+    FuncCall,
+    Goto,
+    IfGoto,
+    IfStmt,
+    IfThenElseExpr,
+    LogicalAnd,
+    LogicalOr,
+    PrintStmt,
+    Return,
+    Stmt,
+    TailStmt,
+    VarValue,
 )
 from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_cond.pretty import PrettyPrinter
 from odenc.langs.lang_var.register_alloc import color_graph
 from odenc.x86_ast import (
-    X86Program,
-    X86Block,
-    X86Instr,
-    Jump,
-    Reg,
-    Instr,
-    JumpIf,
     Comment,
-    X86Function,
     DeclVar,
-    Location,
-    Variable,
     Immediate,
+    Instr,
+    Jump,
+    JumpIf,
+    Location,
+    Reg,
+    Variable,
     X86Arg,
+    X86Block,
+    X86Function,
+    X86Instr,
+    X86Program,
 )
 
 
@@ -165,7 +163,7 @@ class Compiler(compiler_cmp.Compiler):
                 raise UnexpectedAstNode(expr)
 
     ### RCO
-    def rco_stmt(self, stmt: Stmt) -> Tuple[List[str], List[Stmt]]:
+    def rco_stmt(self, stmt: Stmt) -> tuple[list[str], list[Stmt]]:
         match stmt:
             case IfStmt(cond, true, false):
                 new_vars, new_stmts, new_cond = self.rco_if_expr(cond)
@@ -182,7 +180,7 @@ class Compiler(compiler_cmp.Compiler):
             case _:
                 return super().rco_stmt(stmt)
 
-    def rco_if_expr(self, expr: Expr) -> Tuple[List[str], List[Stmt], Expr]:
+    def rco_if_expr(self, expr: Expr) -> tuple[list[str], list[Stmt], Expr]:
         match expr:
             case IfThenElseExpr(cond, true, false):
                 cond_vars, cond_stmts, cond_expr = self.rco_if_expr(cond)
@@ -219,7 +217,7 @@ class Compiler(compiler_cmp.Compiler):
 
     def rco_expr(
         self, expr: Expr, need_atomic: bool
-    ) -> Tuple[List[str], List[Stmt], Expr]:
+    ) -> tuple[list[str], list[Stmt], Expr]:
         match expr:
             case IfThenElseExpr(_, _, _):
                 new_vars, cond_stmts, new_expr = self.rco_if_expr(expr)
@@ -491,12 +489,12 @@ class Compiler(compiler_cmp.Compiler):
         cfg = self.compute_control_flow_graph(prog, func_name)
         assert nx.is_directed_acyclic_graph(cfg)
 
-        live_before_block, live_after = self.la_function(prog, cfg)
+        _live_before_block, live_after = self.la_function(prog, cfg)
         # assert len(live_before_block[func_name]) == 0, ("Todo: we currently do not support uninitialized variables", live_before_block[func_name])
 
         interference_graph = self.la_interference_graph(live_after)
 
-        variables = set(Variable(x.name) for x in func.var_decls)
+        variables = {Variable(x.name) for x in func.var_decls}
 
         (color, spills) = color_graph(interference_graph, variables)
 

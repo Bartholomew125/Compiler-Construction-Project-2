@@ -1,22 +1,20 @@
-from typing import List
-
 from odenc.ast import (
     BinaryOp,
-    LogicalOr,
-    LogicalAnd,
-    IfStmt,
-    Stmt,
-    IfThenElseExpr,
-    Expr,
     BlockExpr,
     CProgram,
+    Expr,
     Fragment,
     Goto,
     IfGoto,
+    IfStmt,
+    IfThenElseExpr,
+    LogicalAnd,
+    LogicalOr,
     Return,
+    Stmt,
 )
-from odenc.langs.lang_int.pretty import Indented, Line
 from odenc.langs.lang_cmp.pretty import PrettyPrinter as PrettyPrinterCmp
+from odenc.langs.lang_int.pretty import Indented, Line
 
 
 class PrettyPrinter(PrettyPrinterCmp):
@@ -72,7 +70,7 @@ class PrettyPrinter(PrettyPrinterCmp):
             case _:
                 return super().pretty_expr(expr, in_complex)
 
-    def pretty_stmt(self, stmt: Stmt) -> List[Line | Indented]:
+    def pretty_stmt(self, stmt: Stmt) -> list[Line | Indented]:
         match stmt:
             case IfStmt(expr, true, false):
                 pretty_expr = self.pretty_expr(expr, False)

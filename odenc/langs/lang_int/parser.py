@@ -1,16 +1,18 @@
-from lark import v_args, Transformer as LarkTransformer
+from lark import Transformer as LarkTransformer
+from lark import v_args
+
 from odenc.ast import (
-    Program,
-    Body,
-    Block,
-    PrintStmt,
     AddOp,
-    SubOp,
-    MulOp,
-    DivOp,
-    ModOp,
-    FuncCall,
+    Block,
+    Body,
     Constant,
+    DivOp,
+    FuncCall,
+    ModOp,
+    MulOp,
+    PrintStmt,
+    Program,
+    SubOp,
 )
 
 GRAMMAR = """ 

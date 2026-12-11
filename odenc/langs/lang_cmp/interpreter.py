@@ -1,14 +1,14 @@
-from typing import Callable
+from collections.abc import Callable
 
 import odenc.langs.lang_ops.interpreter as interpreter_ops
 from odenc.ast import (
-    Expr,
     CmpEq,
-    CmpNe,
-    CmpLs,
+    CmpGe,
     CmpGt,
     CmpLe,
-    CmpGe,
+    CmpLs,
+    CmpNe,
+    Expr,
 )
 from odenc.interpreter.context import Context
 

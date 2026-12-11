@@ -1,5 +1,5 @@
 import odenc.langs.lang_cond.pretty as pretty_cond
-from odenc.ast import Expr, CMovIfThenElseExpr
+from odenc.ast import CMovIfThenElseExpr, Expr
 
 
 class PrettyPrinter(pretty_cond.PrettyPrinter):

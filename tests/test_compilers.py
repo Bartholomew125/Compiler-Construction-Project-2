@@ -1,11 +1,11 @@
+import subprocess as sp
 import tempfile
 import unittest
 from pathlib import Path
 
-import subprocess as sp
-from odenc.langs import Language, LangVar, LangOps, LangCond, LangCmp
 from odenc.interpreter.io import MockIo
-from tests.utils import search_test_programs_for, load_test_program
+from odenc.langs import LangCmp, LangCond, LangOps, Language, LangVar
+from tests.utils import load_test_program, search_test_programs_for
 
 IGNORED_EXPECTIONS = ["VariableAlreadyDeclared", "UnknownVariable"]
 

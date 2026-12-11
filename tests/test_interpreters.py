@@ -1,11 +1,11 @@
 import unittest
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from odenc.langs import Language, LangInt, LangVar, LangOps, LangCmp, LangCond
-from odenc.interpreter.io import MockIo
 from odenc import Program
-from tests.utils import search_test_programs_for, load_test_program
+from odenc.interpreter.io import MockIo
+from odenc.langs import LangCmp, LangCond, LangInt, LangOps, Language, LangVar
+from tests.utils import load_test_program, search_test_programs_for
 
 
 class InterpretersTest(unittest.TestCase):

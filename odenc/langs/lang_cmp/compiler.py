@@ -1,25 +1,25 @@
 import odenc.langs.lang_ops.compiler as compiler_ops
 from odenc.ast import (
-    Stmt,
     AssignStmt,
     CmpEq,
-    CmpNe,
-    CmpLs,
+    CmpGe,
     CmpGt,
     CmpLe,
-    CmpGe,
+    CmpLs,
+    CmpNe,
     CompareOp,
+    Stmt,
 )
 from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_cmp.pretty import PrettyPrinter
 from odenc.x86_ast import (
-    X86Instr,
-    Variable,
-    Instr,
     ByteReg,
+    Immediate,
+    Instr,
     Location,
     Reg,
-    Immediate,
+    Variable,
+    X86Instr,
 )
 
 

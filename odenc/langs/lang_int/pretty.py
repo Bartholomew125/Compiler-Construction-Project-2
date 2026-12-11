@@ -1,24 +1,22 @@
 from __future__ import annotations
 
-from typing import List
-
 from odenc.ast import (
-    Program,
-    Body,
-    Block,
-    Stmt,
     AddOp,
-    SubOp,
-    MulOp,
-    DivOp,
-    ModOp,
-    PrintStmt,
     AssignStmt,
-    Constant,
     BinaryOp,
-    VarValue,
-    FuncCall,
+    Block,
+    Body,
+    Constant,
+    DivOp,
     Expr,
+    FuncCall,
+    ModOp,
+    MulOp,
+    PrintStmt,
+    Program,
+    Stmt,
+    SubOp,
+    VarValue,
 )
 from odenc.interpreter import UnexpectedAstNode
 
@@ -28,7 +26,7 @@ type Line = str
 class Indented:
     INDENT = "    "
 
-    def __init__(self, items: List[Line | Indented]):
+    def __init__(self, items: list[Line | Indented]):
         self.items = items
 
     def pretty_lines(self, indent="") -> list[str]:
@@ -71,7 +69,7 @@ class PrettyPrinter:
 
         return items
 
-    def pretty_stmt(self, stmt: Stmt) -> List[Line | Indented]:
+    def pretty_stmt(self, stmt: Stmt) -> list[Line | Indented]:
         match stmt:
             case PrintStmt(expr):
                 pretty_expr = self.pretty_expr(expr, False)

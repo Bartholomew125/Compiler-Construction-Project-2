@@ -1,11 +1,12 @@
 from lark import v_args
+
 import odenc.langs.lang_cmp.parser as parser_cmp
 from odenc.ast import (
-    IfThenElseExpr,
-    LogicalOr,
-    LogicalAnd,
-    IfStmt,
     Block,
+    IfStmt,
+    IfThenElseExpr,
+    LogicalAnd,
+    LogicalOr,
 )
 
 GRAMMAR = (

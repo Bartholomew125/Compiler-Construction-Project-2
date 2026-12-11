@@ -33,8 +33,8 @@ def parse(text: str, lang: Language):
         return parser_mod.Transformer().transform(tree)
     except VisitError as error:
         raise error.orig_exc
-    except Exception as e:
-        raise e
+    except Exception:
+        raise
 
 
 def interpret(prog: Program, lang: Language, *args, **kwargs):

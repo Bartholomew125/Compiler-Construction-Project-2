@@ -1,7 +1,8 @@
 # taken (and slightly adapted) from https://github.com/IUCompilerCourse/python-student-support-code/blob/main/x86_ast.py
 from __future__ import annotations
-from sys import platform
+
 from dataclasses import dataclass
+from sys import platform
 
 from odenc.interpreter import UnexpectedAstNode
 
@@ -102,8 +103,6 @@ class X86Instr:
 
 @dataclass(frozen=True)
 class X86Arg:
-    pass
-
     def is_memory_access(self):
         return False
 

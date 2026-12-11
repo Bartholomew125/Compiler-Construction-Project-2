@@ -1,4 +1,4 @@
-from odenc.interpreter import VariableAlreadyDeclared, UnknownVariable
+from odenc.interpreter import UnknownVariable, VariableAlreadyDeclared
 
 
 class Context:

@@ -1,24 +1,24 @@
 import odenc.langs.lang_var.compiler as compiler_var
 from odenc.ast import (
-    Stmt,
+    ArithmeticOp,
+    ArithShiftRightOp,
     AssignStmt,
-    BinOrOp,
     BinAndOp,
+    BinOrOp,
+    BinXorOp,
     ShiftLeftOp,
     ShiftRightOp,
-    ArithShiftRightOp,
-    BinXorOp,
-    ArithmeticOp,
+    Stmt,
 )
 from odenc.langs.lang_ops.pretty import PrettyPrinter
 from odenc.x86_ast import (
-    X86Instr,
-    Variable,
-    Instr,
-    Reg,
     ByteReg,
     Immediate,
+    Instr,
+    Reg,
+    Variable,
     X86Arg,
+    X86Instr,
 )
 
 

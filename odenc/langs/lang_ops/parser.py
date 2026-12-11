@@ -1,12 +1,13 @@
 from lark import v_args
+
 import odenc.langs.lang_var.parser as parser_var
 from odenc.ast import (
+    ArithShiftRightOp,
+    BinAndOp,
     BinOrOp,
     BinXorOp,
-    BinAndOp,
     ShiftLeftOp,
     ShiftRightOp,
-    ArithShiftRightOp,
 )
 
 GRAMMAR = (

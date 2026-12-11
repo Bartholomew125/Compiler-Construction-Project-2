@@ -1,46 +1,44 @@
-from typing import List, Tuple
-
 import networkx as nx
 
+import odenc.langs.lang_var.register_alloc as ra
 from odenc import Program
 from odenc.ast import (
-    Body,
-    Block,
-    Stmt,
-    AssignStmt,
-    PrintStmt,
-    Expr,
-    Constant,
-    BinaryOp,
-    FuncCall,
-    VarValue,
     AddOp,
     ArithmeticOp,
-    SubOp,
-    MulOp,
+    AssignStmt,
+    BinaryOp,
+    Block,
+    Body,
+    Constant,
     DivOp,
+    Expr,
+    FuncCall,
     ModOp,
+    MulOp,
+    PrintStmt,
+    Stmt,
+    SubOp,
+    VarValue,
 )
 from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_var.pretty import PrettyPrinter
 from odenc.x86_ast import (
-    X86Program,
-    X86Function,
-    DeclVar,
-    X86Block,
-    Variable,
-    Immediate,
-    X86Arg,
-    Instr,
-    Reg,
-    X86Instr,
-    Callq,
-    Deref,
-    Location,
-    Comment,
     ByteReg,
+    Callq,
+    Comment,
+    DeclVar,
+    Deref,
+    Immediate,
+    Instr,
+    Location,
+    Reg,
+    Variable,
+    X86Arg,
+    X86Block,
+    X86Function,
+    X86Instr,
+    X86Program,
 )
-import odenc.langs.lang_var.register_alloc as ra
 
 
 class CompilerASL:
@@ -76,7 +74,7 @@ class CompilerASL:
             block=new_block,
         )
 
-    def rco_block(self, block: Block) -> Tuple[List[str], Block]:
+    def rco_block(self, block: Block) -> tuple[list[str], Block]:
         new_vars = []
         new_stmts = []
 
@@ -87,7 +85,7 @@ class CompilerASL:
 
         return new_vars, Block(new_stmts)
 
-    def rco_stmt(self, stmt: Stmt) -> Tuple[List[str], List[Stmt]]:
+    def rco_stmt(self, stmt: Stmt) -> tuple[list[str], list[Stmt]]:
         match stmt:
             case PrintStmt(expr):
                 new_vars, new_stmts, new_expr = self.rco_expr(expr, True)
@@ -104,7 +102,7 @@ class CompilerASL:
 
     def rco_expr(
         self, expr: Expr, need_atomic: bool
-    ) -> Tuple[List[str], List[Stmt], Expr]:
+    ) -> tuple[list[str], list[Stmt], Expr]:
         match expr:
             case VarValue(_):
                 return [], [], expr
@@ -436,7 +434,7 @@ class Compiler(CompilerASL):
     def la_block(
         self, block: X86Block, after: set[Location] | None = None
     ) -> tuple[set[Location], dict[X86Instr, set[Location]]]:
-        live_after = dict()
+        live_after = {}
 
         if after is None:
             after = set()
@@ -473,7 +471,7 @@ class Compiler(CompilerASL):
             case Callq(_, num_args):
                 # TODO: revisit, likely okay
                 assert num_args <= len(ra.CALLCONV_ARG_REGISTERS)
-                return set([Reg(r) for r in ra.CALLCONV_ARG_REGISTERS[0:num_args]])
+                return {Reg(r) for r in ra.CALLCONV_ARG_REGISTERS[0:num_args]}
             case Comment(_):
                 return set()
             case _:
@@ -490,9 +488,7 @@ class Compiler(CompilerASL):
             case Instr(_, [_, t]):
                 return self.la_argument_to_location(t)
             case Callq(_, _):
-                return set(Reg(r) for r in ra.CALLCONV_CALLER_SAVED_FOR_RA) | {
-                    Reg("rax")
-                }
+                return {Reg(r) for r in ra.CALLCONV_CALLER_SAVED_FOR_RA} | {Reg("rax")}
             case Comment(_):
                 return set()
             case _:
@@ -545,11 +541,11 @@ class Compiler(CompilerASL):
         func = prog.bodies[func_name]
         assert isinstance(func, X86Function)
 
-        need_init, live_after = self.la_block(func.block)
+        _need_init, live_after = self.la_block(func.block)
         # assert len(need_init) == 0, "Todo: we currently do not support uninitialized variables"
         interference_graph = self.la_interference_graph(live_after)
 
-        variables = set(Variable(x.name) for x in func.var_decls)
+        variables = {Variable(x.name) for x in func.var_decls}
 
         (color, spills) = ra.color_graph(interference_graph, variables)
 

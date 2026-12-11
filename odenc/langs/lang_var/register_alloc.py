@@ -1,10 +1,8 @@
-from typing import List, Set
-
 import networkx as nx
 
 from odenc.x86_ast import Location, Reg
 
-CALLCONV_CALLER_SAVED: Set[str] = {
+CALLCONV_CALLER_SAVED: set[str] = {
     "rax",
     "rcx",
     "rdx",
@@ -15,10 +13,10 @@ CALLCONV_CALLER_SAVED: Set[str] = {
     "r10",
     "r11",
 }
-CALLCONV_CALLEE_SAVED: Set[str] = {"rsp", "rbp", "rbx", "r12", "r13", "r14", "r15"}
+CALLCONV_CALLEE_SAVED: set[str] = {"rsp", "rbp", "rbx", "r12", "r13", "r14", "r15"}
 
-RESERVED_REGISTERS: Set[str] = {"rax", "r11", "r15", "rsp", "rbp", "__flag"}
-GENERAL_REGISTERS: List[str] = [
+RESERVED_REGISTERS: set[str] = {"rax", "r11", "r15", "rsp", "rbp", "__flag"}
+GENERAL_REGISTERS: list[str] = [
     "rcx",
     "rdx",
     "rsi",
@@ -32,8 +30,8 @@ GENERAL_REGISTERS: List[str] = [
     "r14",
 ]
 
-REGISTERS_FOR_RA: List[str] = GENERAL_REGISTERS
-CALLCONV_ARG_REGISTERS: List[str] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"]
+REGISTERS_FOR_RA: list[str] = GENERAL_REGISTERS
+CALLCONV_ARG_REGISTERS: list[str] = ["rdi", "rsi", "rdx", "rcx", "r8", "r9"]
 
 CALLCONV_CALLER_SAVED_FOR_RA = CALLCONV_CALLER_SAVED.difference(
     RESERVED_REGISTERS
