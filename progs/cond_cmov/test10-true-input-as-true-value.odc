@@ -1,0 +1,4 @@
+// TEST {"in": [1], "expected_out": [1]}
+var x;
+x = (1 < 2) ? input() : 2;
+print(x);

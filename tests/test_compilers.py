@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from odenc.interpreter.io import MockIo
-from odenc.langs import LangCmp, LangCond, LangOps, Language, LangVar
+from odenc.langs import LangCmp, LangCond, LangCondCMov, LangOps, Language, LangVar
 from tests.utils import load_test_program, search_test_programs_for
 
 IGNORED_EXPECTIONS = ["VariableAlreadyDeclared", "UnknownVariable"]
@@ -22,6 +22,9 @@ class CompilersTest(unittest.TestCase):
 
     def test_cond(self):
         self.compiler_test(LangCond(), rco_test=False)
+
+    def test_cond_cmov(self):
+        self.compiler_test(LangCondCMov(), rco_test=False)
 
     def compiler_test(self, lang: Language, rco_test=True, remap_ops_test=True):
         prog_files = search_test_programs_for(lang)

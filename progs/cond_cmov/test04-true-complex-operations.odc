@@ -1,0 +1,4 @@
+// TEST {"expected_out": [2]}
+var x;
+x = (1+1 < 2+2) ? 1+1 : 2+2;
+print(x);
