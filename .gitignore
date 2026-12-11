@@ -11,3 +11,5 @@ wheels/
 a.out
 
 runtime/*.o
+
+uv.lock
