@@ -1,9 +1,8 @@
 import odenc.langs.lang_cond.compiler as compiler_cond
-from odenc import Program
 from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
 from odenc.interpreter import UnexpectedAstNode
-from odenc.x86_ast import X86Program
 from odenc.ast import (
+    Program,
     Stmt,
     AssignStmt,
     IfStmt,
@@ -12,22 +11,18 @@ from odenc.ast import (
     CMovIfThenElseExpr,
     Body,
     Block,
-    LogicalOr,
     Constant,
-    LogicalAnd,
-    BinaryOp,
-    FuncCall,
     VarValue,
     PrintStmt,
-    BlockExpr,
-    Fragment,
-    Goto,
-    TailStmt,
-    CProgram,
-    Return,
     CompareOp,
-    IfGoto,
-    CmpNe,
+)
+from odenc.x86_ast import (
+    X86Program,
+    X86Instr,
+    Instr,
+    Variable,
+    Immediate,
+    X86Arg,
 )
 
 
@@ -78,10 +73,10 @@ class Compiler(compiler_cond.Compiler):
                 return AssignStmt(name, new_value)
 
             case IfStmt(condition, true, false):
-                # TODO: I think a cmov can also be used on the condition
+                new_condition = self.mark_cmov_ternary_expr(condition)
                 new_true = self.mark_cmov_ternary_block(true)
                 new_false = self.mark_cmov_ternary_block(false)
-                return IfStmt(condition, new_true, new_false)
+                return IfStmt(new_condition, new_true, new_false)
 
             case _:
                 raise UnexpectedAstNode(stmt)
@@ -98,4 +93,37 @@ class Compiler(compiler_cond.Compiler):
 
         # No other expr is turned into a conditional move
         return expr
-        
+
+    def isel_stmt(self, stmt: Stmt) -> list[compiler_cond.X86Instr]:
+        match stmt:
+            case AssignStmt(dest_name, expr) if isinstance(expr, CMovIfThenElseExpr):
+                dest = Variable(dest_name)
+
+                left_cmp_arg = self.isel_atomic_expr_to_arg(expr.condition.left)
+                right_cmp_arg = self.isel_atomic_expr_to_arg(expr.condition.right)
+                cmov = f"cmov{self.isel_compare_cond_suffix(expr.condition)}"
+
+                false_arg = self.isel_atomic_expr_to_arg(expr.false)
+
+                # The true arg will be moved using cmov
+                # Since it doesnt support immediates we must handle those
+                true_arg = self.isel_atomic_expr_to_arg(expr.true)
+                help_instr, true_arg = self.isel_arg_to_location(true_arg)
+
+                return [
+                    Instr("movq", [false_arg, dest]),
+                    *help_instr,
+                    Instr("cmpq", [right_cmp_arg, left_cmp_arg]),
+                    Instr(cmov, [true_arg, dest])
+                ]
+
+        return super().isel_stmt(stmt)
+
+    def isel_arg_to_location(self, arg: X86Arg) -> tuple[list[X86Instr], X86Arg]:
+        if isinstance(arg, Immediate):
+            new_arg = Variable(self.get_unique_name())
+            return (
+                [Instr("movq", [arg, new_arg])], new_arg
+            )
+
+        return [], arg
