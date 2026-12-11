@@ -64,10 +64,6 @@ class Compiler(compiler_cond.Compiler):
 
     def mark_cmov_ternary_stmt(self, stmt: Stmt) -> Stmt:
         match stmt:
-            case PrintStmt(expr):
-                new_expr = self.mark_cmov_ternary_expr(expr)
-                return PrintStmt(new_expr)
-
             case AssignStmt(name, value):
                 new_value = self.mark_cmov_ternary_expr(value)
                 return AssignStmt(name, new_value)
