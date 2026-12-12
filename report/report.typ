@@ -1,5 +1,5 @@
 #set page(
-  header: [_Andreas Kapp Lindquist_ #h(1fr) *Project 1* #h(1fr) _Navid Samanghoon_],
+  header: [_Andreas Kapp Lindquist_ #h(1fr) *Project 2* #h(1fr) _Navid Samanghoon_],
   number-align: center,
   numbering: "<1>"
 )
