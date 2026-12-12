@@ -58,3 +58,25 @@ conditions:
 
 If all three are met, a CmovIfThenElseExpr node is returned, updating the inner expression
 of the parent node, otherwise the expression is not changed.
+
+== d)
+Before instruction selection, explicate_program is applied, transforming the AST into
+a CProgram consisting of fragments and eliminating IfStmt nodes. At instruction
+selection we therefore only handle AssignStmt nodes containing CmovIfThenElseExpr nodes.
+
+The implementation is straight forward. First we create a destination variable, using the
+left hand side of the assignment. Next the two comparisson arguments are extracted, and
+the appropriate comparisson suffix is determined. 
+
+As we previously discussed, the false expression is assigned as the default value
+to the destination using a simple movq. Meaning no special handling is needed for
+the false expression. However since a cmov is used on true expression constants turned
+into immediates are problematic. A helper is therefore implemented to first move
+immediates into temporary variables. Although this could have been left to the patching
+phase, we found it simpler and more appropriate to do so here. 
+
+In short our implementation follows the below steps:
+1. Moves false expression as default value to destination
+2. If necessary, sets up a temporary variable for the true expression
+3. Performs the comparisson
+4. Based on the result executes a cmov.
