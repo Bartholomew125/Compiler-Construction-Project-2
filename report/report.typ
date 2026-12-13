@@ -80,3 +80,28 @@ In short our implementation follows the below steps:
 2. If necessary, sets up a temporary variable for the true expression
 3. Performs the comparisson
 4. Based on the result executes a cmov.
+
+= Mandatory Task 2: Block layout and fall-through optimization
+
+== a)
+The algorithm we propose uses the compilers existing infrastructure from earlier stages to
+first compute a control flow graph CFG. Afterwhich we now have collection of nodes,
+where edges indicate possible jumps to other nodes. We therefore suggest starting from
+the main block in the CFG, and applying a depth first search DFS.
+
+Edges with tail=False represent conditional jumps, which must remain unchanged in the
+generated assembly code. If such edges are removed, the programs behavior is changed.
+On the other hand, edges with tail=True represent unconditional jumps at the end of a
+block. If the target of the jump is placed immediately after the current block, it can
+safely be removed.
+
+While exploring uotgoing edges, we therefore prioritize edges with tail=True. We in 
+essence use DFS to create sequences of blocks directly reachable from their parents,
+while discovering all nodes.
+
+After which, the discovery times obtained from DFS determine the final order of blocks.
+We now sequentially iterate the blocks, and inspect the their final instructions.
+If the instruction is an unconditional jump to the block which immediately follows, it
+is simply removed, allowing the block to fall through.
+
+Why does the algorithm not miss the optimization?
