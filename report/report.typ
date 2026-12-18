@@ -53,68 +53,72 @@ print(x);
 ```
 
 == c)
-mark_cmov_ternary_program is implemented following the exact same structure as
-other compiler phases. It traverses the AST starting from Program, Body, Block,
-Stmt, and finally Expr, to systematically find IfThenElseExpr nodes. Nothing interesting
-really happens at the higher levels, as the implementation mainly reconstructs the
-program by recursively through the children.
+`mark_cmov_ternary_program` is implemented following the exact same structure as
+other compiler phases. It traverses the AST starting from `Program`, `Body`,
+`Block`, `Stmt`, and finally `Expr`, to systematically find `IfThenElseExpr`
+nodes. Nothing interesting really happens at the higher levels, as the
+implementation mainly reconstructs the program by recursively through the
+children.
 
-At the statement level we only handle two nodes, AssignStmt and IfStmt. PrintStmt 
-cannot contain complex expressions after rco and is therefore skipped. However, the
-real transformation happens at expression level, where selected IfThenElseExpr nodes
-are replaced with CmovIfThenElseExpr nodes. The exercise asks for a simplified
-implementation, so for an IfThenElseExpr to be marked, it must fulfill the following
-conditions:
-1. The condition must be a CompareOp
+At the statement level we only handle two nodes, `AssignStmt` and `IfStmt`.
+`PrintStmt` cannot contain complex expressions after rco and is therefore
+skipped. However, the real transformation happens at expression level, where
+selected `IfThenElseExpr` nodes are replaced with `CmovIfThenElseExpr` nodes.
+The exercise asks for a simplified implementation, so for an `IfThenElseExpr` to
+be marked, it must fulfill the following conditions:
+1. The condition must be a `CompareOp`
 2. The true expression must either be a variable or a constant
 3. The false expression must either be a variable or a constant
 
-If all three are met, a CmovIfThenElseExpr node is returned, updating the inner expression
-of the parent node, otherwise the expression is not changed.
+If all three are met, a `CmovIfThenElseExpr` node is returned, updating the
+inner expression of the parent node, otherwise the expression is not changed.
 
 == d)
-Before instruction selection, explicate_program is applied, transforming the AST into
-a CProgram consisting of fragments and eliminating IfStmt nodes. At instruction
-selection we therefore only handle AssignStmt nodes containing CmovIfThenElseExpr nodes.
+Before instruction selection, `explicate_program` is applied, transforming the
+AST into a `CProgram` consisting of fragments and eliminating `IfStmt` nodes. At
+instruction selection we therefore only handle `AssignStmt` nodes containing
+`CmovIfThenElseExpr` nodes.
 
-The implementation is straight forward. First we create a destination variable, using the
-left hand side of the assignment. Next the two comparisson arguments are extracted, and
-the appropriate comparisson suffix is determined. 
+The implementation is straight forward. First we create a destination variable,
+using the left hand side of the assignment. Next the two comparisson arguments
+are extracted, and the appropriate comparisson suffix is determined. 
 
-As we previously discussed, the false expression is assigned as the default value
-to the destination using a simple movq. Meaning no special handling is needed for
-the false expression. However since a cmov is used on true expression constants turned
-into immediates are problematic. A helper is therefore implemented to first move
-immediates into temporary variables. Although this could have been left to the patching
-phase, we found it simpler and more appropriate to do so here. 
+As we previously discussed, the false expression is assigned as the default
+value to the destination using a simple `movq`. Meaning no special handling is
+needed for the false expression. However since a `cmov` is used on true
+expression constants turned into immediates are problematic. A helper is
+therefore implemented to first move immediates into temporary variables.
+Although this could have been left to the patching phase, we found it simpler
+and more appropriate to do so here. 
 
 In short our implementation follows the below steps:
 1. Moves false expression as default value to destination
 2. If necessary, sets up a temporary variable for the true expression
 3. Performs the comparisson
-4. Based on the result executes a cmov.
+4. Based on the result executes a `cmov`.
 
 = Mandatory Task 2: Block layout and fall-through optimization
 
 == a)
-The algorithm we propose uses the compilers existing infrastructure from earlier stages to
-first compute a control flow graph CFG. Afterwhich we now have collection of nodes,
-where edges indicate possible jumps to other nodes. We therefore suggest starting from
-the main block in the CFG, and applying a depth first search DFS.
+The algorithm we propose uses the compilers existing infrastructure from earlier
+stages to first compute a control flow graph CFG. Afterwhich we now have
+collection of nodes, where edges indicate possible jumps to other nodes. We
+therefore suggest starting from the main block in the CFG, and applying a depth
+first search DFS.
 
-Edges with tail=False represent conditional jumps, which must remain unchanged in the
-generated assembly code. If such edges are removed, the programs behavior is changed.
-On the other hand, edges with tail=True represent unconditional jumps at the end of a
-block. If the target of the jump is placed immediately after the current block, it can
-safely be removed.
+Edges with tail=False represent conditional jumps, which must remain unchanged
+in the generated assembly code. If such edges are removed, the programs behavior
+is changed. On the other hand, edges with tail=True represent unconditional
+jumps at the end of a block. If the target of the jump is placed immediately
+after the current block, it can safely be removed.
 
-While exploring uotgoing edges, we therefore prioritize edges with tail=True. We in 
-essence use DFS to create sequences of blocks directly reachable from their parents,
-while discovering all nodes.
+While exploring uotgoing edges, we therefore prioritize edges with tail=True. We
+in essence use DFS to create sequences of blocks directly reachable from their
+parents, while discovering all nodes.
 
-After which, the discovery times obtained from DFS determine the final order of blocks.
-We now sequentially iterate the blocks, and inspect the their final instructions.
-If the instruction is an unconditional jump to the block which immediately follows, it
-is simply removed, allowing the block to fall through.
+After which, the discovery times obtained from DFS determine the final order of
+blocks. We now sequentially iterate the blocks, and inspect the their final
+instructions. If the instruction is an unconditional jump to the block which
+immediately follows, it is simply removed, allowing the block to fall through.
 
 Why does the algorithm not miss the optimization?
