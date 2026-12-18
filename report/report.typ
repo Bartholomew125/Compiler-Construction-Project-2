@@ -39,6 +39,19 @@ introducing any behavioral change. One minor detail is that 7 is a constant.
 Since the instruction doesn't allow immediates, we must move it to a register,
 but that is an easy fix.
 
+== b)
+We implemented tests for all combinations of
+1. Ternary operation returns True or False
+2. Using Constants, Complex Operations, and `input()` as either conditions, true
+   value and false value.
+An example using a return value of True, and `input()` as the False valye is
+```
+// TEST {"in": [2], "expected_out": [1]}
+var x;
+x = (1 < 2) ? 1 : input();
+print(x);
+```
+
 == c)
 mark_cmov_ternary_program is implemented following the exact same structure as
 other compiler phases. It traverses the AST starting from Program, Body, Block,
