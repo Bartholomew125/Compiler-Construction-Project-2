@@ -16,6 +16,7 @@ from odenc.ast import (
 from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
 from odenc.x86_ast import (
+    Reg,
     Immediate,
     Instr,
     Variable,
@@ -96,24 +97,24 @@ class Compiler(compiler_cond.Compiler):
                 cmov = f"cmov{self.isel_compare_cond_suffix(expr.condition)}"
 
                 false_arg = self.isel_atomic_expr_to_arg(expr.false)
-
-                # The true arg will be moved using cmov
-                # Since it doesnt support immediates we must handle those
                 true_arg = self.isel_atomic_expr_to_arg(expr.true)
-                help_instr, true_arg = self.isel_arg_to_location(true_arg)
 
                 return [
                     Instr("movq", [false_arg, dest]),
-                    *help_instr,
                     Instr("cmpq", [right_cmp_arg, left_cmp_arg]),
                     Instr(cmov, [true_arg, dest]),
                 ]
 
         return super().isel_stmt(stmt)
 
-    def isel_arg_to_location(self, arg: X86Arg) -> tuple[list[X86Instr], X86Arg]:
-        if isinstance(arg, Immediate):
-            new_arg = Variable(self.get_unique_name())
-            return ([Instr("movq", [arg, new_arg])], new_arg)
+    def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
+        cmovs = ["cmove", "cmovne", "cmovl", "cmovg", "cmovle", "cmovge"]
+        match instr:
+            case Instr(cmov, [src, dest]) if cmov in cmovs and isinstance(src, Immediate):
+                return [
+                    Instr("movq", [src, Reg("rax")]),
+                    Instr(cmov, [Reg("rax"), dest])
+                ]
 
-        return [], arg
+            case _:
+                return super().patch_instr(instr)
