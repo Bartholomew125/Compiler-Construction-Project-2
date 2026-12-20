@@ -66,12 +66,6 @@ class Compiler(compiler_cond.Compiler):
                 new_value = self.mark_cmov_ternary_expr(value)
                 return AssignStmt(name, new_value)
 
-            case IfStmt(condition, true, false):
-                new_condition = self.mark_cmov_ternary_expr(condition)
-                new_true = self.mark_cmov_ternary_block(true)
-                new_false = self.mark_cmov_ternary_block(false)
-                return IfStmt(new_condition, new_true, new_false)
-
         return stmt
 
     def mark_cmov_ternary_expr(self, expr: Expr) -> Expr:
