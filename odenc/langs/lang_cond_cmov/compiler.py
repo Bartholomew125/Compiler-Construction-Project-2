@@ -1,28 +1,27 @@
 import odenc.langs.lang_cond.compiler as compiler_cond
-from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
-from odenc.interpreter import UnexpectedAstNode
 from odenc.ast import (
+    AssignStmt,
+    Block,
+    Body,
+    CMovIfThenElseExpr,
+    CompareOp,
+    Constant,
+    Expr,
+    IfStmt,
+    IfThenElseExpr,
     Program,
     Stmt,
-    AssignStmt,
-    IfStmt,
-    Expr,
-    IfThenElseExpr,
-    CMovIfThenElseExpr,
-    Body,
-    Block,
-    Constant,
     VarValue,
-    PrintStmt,
-    CompareOp,
 )
+from odenc.interpreter import UnexpectedAstNode
+from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
 from odenc.x86_ast import (
-    X86Program,
-    X86Instr,
+    Immediate,
     Instr,
     Variable,
-    Immediate,
     X86Arg,
+    X86Instr,
+    X86Program,
 )
 
 
@@ -49,9 +48,7 @@ class Compiler(compiler_cond.Compiler):
     def mark_cmov_ternary_body(self, body: Body) -> Body:
         # This compiler stage does not produce any new var_decs or func_decs
         return Body(
-            body.var_decls,
-            body.fun_decls,
-            self.mark_cmov_ternary_block(body.block)
+            body.var_decls, body.fun_decls, self.mark_cmov_ternary_block(body.block)
         )
 
     def mark_cmov_ternary_block(self, block: Block) -> Block:
@@ -74,9 +71,8 @@ class Compiler(compiler_cond.Compiler):
                 new_false = self.mark_cmov_ternary_block(false)
                 return IfStmt(new_condition, new_true, new_false)
 
-            case _:
-                raise UnexpectedAstNode(stmt)
-            
+        return stmt
+
     def mark_cmov_ternary_expr(self, expr: Expr) -> Expr:
         match expr:
             case IfThenElseExpr(condition, true, false):
@@ -110,7 +106,7 @@ class Compiler(compiler_cond.Compiler):
                     Instr("movq", [false_arg, dest]),
                     *help_instr,
                     Instr("cmpq", [right_cmp_arg, left_cmp_arg]),
-                    Instr(cmov, [true_arg, dest])
+                    Instr(cmov, [true_arg, dest]),
                 ]
 
         return super().isel_stmt(stmt)
@@ -118,8 +114,6 @@ class Compiler(compiler_cond.Compiler):
     def isel_arg_to_location(self, arg: X86Arg) -> tuple[list[X86Instr], X86Arg]:
         if isinstance(arg, Immediate):
             new_arg = Variable(self.get_unique_name())
-            return (
-                [Instr("movq", [arg, new_arg])], new_arg
-            )
+            return ([Instr("movq", [arg, new_arg])], new_arg)
 
         return [], arg

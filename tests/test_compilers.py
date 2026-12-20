@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 import subprocess as sp
-from odenc.langs import Language, LangVar, LangOps, LangCond, LangCmp
+from odenc.langs import LangCondCMov, Language, LangVar, LangOps, LangCond, LangCmp
 from odenc.interpreter.io import MockIo
 from tests.utils import search_test_programs_for, load_test_program
 
@@ -22,6 +22,9 @@ class CompilersTest(unittest.TestCase):
 
     def test_cond(self):
         self.compiler_test(LangCond(), rco_test=False)
+
+    def test_cmov(self):
+        self.compiler_test(LangCondCMov(), rco_test=False)
 
     def compiler_test(self, lang: Language, rco_test=True, remap_ops_test=True):
         prog_files = search_test_programs_for(lang)
