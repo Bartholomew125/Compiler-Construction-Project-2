@@ -7,20 +7,17 @@ from odenc.ast import (
     CompareOp,
     Constant,
     Expr,
-    IfStmt,
     IfThenElseExpr,
     Program,
     Stmt,
     VarValue,
 )
-from odenc.interpreter import UnexpectedAstNode
 from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
 from odenc.x86_ast import (
     Reg,
     Immediate,
     Instr,
     Variable,
-    X86Arg,
     X86Instr,
     X86Program,
 )
@@ -81,7 +78,7 @@ class Compiler(compiler_cond.Compiler):
         # No other expr is turned into a conditional move
         return expr
 
-    def isel_stmt(self, stmt: Stmt) -> list[compiler_cond.X86Instr]:
+    def isel_stmt(self, stmt: Stmt) -> list[X86Instr]:
         match stmt:
             case AssignStmt(dest_name, expr) if isinstance(expr, CMovIfThenElseExpr):
                 dest = Variable(dest_name)

@@ -57,15 +57,14 @@ print(x);
 other compiler phases. It traverses the AST starting from `Program`, `Body`,
 `Block`, `Stmt`, and finally `Expr`, to systematically find `IfThenElseExpr`
 nodes. Nothing interesting really happens at the higher levels, as the
-implementation mainly reconstructs the program by recursively through the
+implementation mainly reconstructs the program by recursively going through the
 children.
 
-At the statement level we only handle two nodes, `AssignStmt` and `IfStmt`.
-`PrintStmt` cannot contain complex expressions after rco and is therefore
-skipped. However, the real transformation happens at expression level, where
+At the statement level we only handle `AssignStmt` nodes since this is a simplified
+implementation. The real transformation happens at expression level, where
 selected `IfThenElseExpr` nodes are replaced with `CmovIfThenElseExpr` nodes.
-The exercise asks for a simplified implementation, so for an `IfThenElseExpr` to
-be marked, it must fulfill the following conditions:
+For an `IfThenElseExpr` to be marked in our simplified implementation, it must
+fulfill the following requirements:
 1. The condition must be a `CompareOp`
 2. The true expression must either be a variable or a constant
 3. The false expression must either be a variable or a constant
@@ -74,28 +73,27 @@ If all three are met, a `CmovIfThenElseExpr` node is returned, updating the
 inner expression of the parent node, otherwise the expression is not changed.
 
 == d)
-Before instruction selection, `explicate_program` is applied, transforming the
-AST into a `CProgram` consisting of fragments and eliminating `IfStmt` nodes. At
-instruction selection we therefore only handle `AssignStmt` nodes containing
-`CmovIfThenElseExpr` nodes.
+At instruction selection we must now handle `AssignStmt` nodes containing
+a `CmovIfThenElseExpr` and convert them into a list of X86-instructions.
 
 The implementation is straight forward. First we create a destination variable,
 using the left hand side of the assignment. Next the two comparisson arguments
 are extracted, and the appropriate comparisson suffix is determined. 
 
-As we previously discussed, the false expression is assigned as the default
+As previously discussed, the false expression is assigned as the default
 value to the destination using a simple `movq`. Meaning no special handling is
-needed for the false expression. However since a `cmov` is used on true
-expression constants turned into immediates are problematic. A helper is
-therefore implemented to first move immediates into temporary variables.
-Although this could have been left to the patching phase, we found it simpler
-and more appropriate to do so here. 
+needed for the false expression. But since a `cmov` is used on the true
+expression, constants turned into immediates are problematic. We first considered
+resolving this issue using a helper during instruction selection, however since
+isel does not support introducing new variables in contrast to rco, we decided to take
+care of it later in the patch-phase. We therefore during patch identify `cmov`
+instructions where the source is an immediate, move the immediate to %RAX, and apply
+the `cmov` from %RAX to its destination.
 
 In short our implementation follows the below steps:
 1. Moves false expression as default value to destination
-2. If necessary, sets up a temporary variable for the true expression
-3. Performs the comparisson
-4. Based on the result executes a `cmov`.
+2. Sets up the comparisson and `cmov` instruction
+3. Fixes illegal instructions during patch-phase
 
 = Mandatory Task 2: Block layout and fall-through optimization
 
