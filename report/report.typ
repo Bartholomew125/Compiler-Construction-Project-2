@@ -9,6 +9,13 @@
   box(content)
 }
 
+#set par(
+  justify: true,
+  justification-limits: (
+    spacing: (min: 100%, max: 300%)
+  )
+)
+
 = Mandatory Task 1: Conditional moves
 
 == a)
@@ -86,21 +93,22 @@ inner expression of the parent node, otherwise the expression is not changed.
 
 == d)
 At instruction selection we must now handle `AssignStmt` nodes containing
-a `CmovIfThenElseExpr` and convert them into a list of X86-instructions.
+a `CmovIfThenElseExpr` and convert them into a list of X86 instructions.
 
 The implementation is straight forward. First we create a destination variable,
 using the left hand side of the assignment. Next the two comparison arguments
 are extracted, and the appropriate comparison suffix is determined. 
 
-As previously discussed, the false expression is assigned as the default
-value to the destination using a simple `movq`. Meaning no special handling is
-needed for the false expression. But since a `cmov` is used on the true
-expression, constants turned into immediates are problematic. We first considered
-resolving this issue using a helper during instruction selection, however since
-isel does not support introducing new variables in contrast to rco, we decided to take
-care of it later in the patch-phase. We therefore during patch identify `cmov`
-instructions where the source is an immediate, move the immediate to %RAX, and apply
-the `cmov` from %RAX to its destination.
+As previously discussed, the false expression is assigned as the default value
+to the destination using a simple `movq`. Meaning no special handling is needed
+for the false expression. But since a `cmov` is used on the true expression,
+constants turned into immediates are problematic. We first considered resolving
+this issue using a helper during instruction selection, however since
+instruction selection does not support introducing new variables in contrast to
+rco, we decided to take care of it later in the patch-phase. We therefore,
+during the patch phase, identify `cmov` instructions where the source is an
+immediate, move the immediate to `%RAX`, and apply the `cmov` from `%RAX` to its
+destination.
 
 In short our implementation follows the below steps:
 1. Moves false expression as default value to destination
@@ -113,21 +121,21 @@ In short our implementation follows the below steps:
 The algorithm we propose uses the compilers existing infrastructure from earlier
 stages to first compute a control flow graph CFG. After which we now have
 collection of nodes, where edges indicate possible jumps to other nodes. We
-therefore suggest starting from the main block in the CFG, and applying a depth
-first search DFS.
+therefore suggest starting from the `main` block in the CFG, and applying a
+depth first search DFS.
 
-Edges with tail=False represent conditional jumps, which must remain unchanged
+Edges with `tail=False` represent conditional jumps, which must remain unchanged
 in the generated assembly code. If such edges are removed, the programs behavior
-is changed. On the other hand, edges with tail=True represent unconditional
+is changed. On the other hand, edges with `tail=True` represent unconditional
 jumps at the end of a block. If the target of the jump is placed immediately
 after the current block, it can safely be removed.
 
-While exploring outgoing edges, we therefore prioritize edges with tail=True. We
-in essence use DFS to create sequences of blocks directly reachable from their
-parents, while discovering all nodes.
+While exploring outgoing edges, we therefore prioritize edges with `tail=True`.
+We in essence use DFS to create sequences of blocks directly reachable from
+their parents, while discovering all nodes.
 
-After which, the discovery times obtained from DFS determine the final order of
-blocks. We now sequentially iterate the blocks, and inspect the their final
+After which, the discovery obtained from DFS determine the final order of
+blocks. We now sequentially iterate the blocks, and inspect their final
 instructions. If the instruction is an unconditional jump to the block which
 immediately follows, it is simply removed, allowing the block to fall through.
 
