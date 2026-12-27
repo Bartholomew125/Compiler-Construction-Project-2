@@ -31,13 +31,25 @@ only requries a user input if the condition is false, but upon replacing it with
 a conditional move, we would force a user input regardless of the condition,
 effectively changing the programs behavior.
 
-On the other hand it would be quite beneficial to replace "`cond ? 7 : x * y + 5`".
+On the other hand it would be quite beneficial to replace "`1 < 2 ? 7 : x * y + 5`".
 Although the false expression ends up as a _BlockExpr_ after rco, since we
 would need temporary variables, it is a safe block with no side effects. Both
 expressions can therefore be evaluted before the comparisson, without
 introducing any behavioral change. One minor detail is that 7 is a constant.
 Since the instruction doesn't allow immediates, we must move it to a register,
-but that is an easy fix.
+but that is an easy fix. This ternary operation can be writting like so in psudo
+assembly:
+```
+movq !x, __tmp1__
+mulq !y, __tmp1__
+addq $5, __tmp1__
+
+movq $7, __tmp2__
+
+cmpq $1, $2
+cmovlq __tmp2__, __tmp1__
+```
+The result then lives in `__tmp1__`.
 
 == b)
 We implemented tests for all combinations of
