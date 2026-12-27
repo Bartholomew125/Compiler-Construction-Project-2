@@ -21,23 +21,23 @@ conditional move we must:
    overwrites the false expression or not
 
 However this approach forces us to evaluate both expressions, regardless of the
-comparisson. This is an important characteristic, since the ternary operator
+comparison. This is an important characteristic, since the ternary operator
 only evaluates the selected expression. A conditional move should therefore only
 be implemented if neither expression has side effects or modifies existing
 variables.
 
 A simple demonstrative example is "`cond ? y : input()`". The ternary operator
-only requries a user input if the condition is false, but upon replacing it with
+only requires a user input if the condition is false, but upon replacing it with
 a conditional move, we would force a user input regardless of the condition,
 effectively changing the programs behavior.
 
 On the other hand it would be quite beneficial to replace "`1 < 2 ? 7 : x * y + 5`".
 Although the false expression ends up as a _BlockExpr_ after rco, since we
 would need temporary variables, it is a safe block with no side effects. Both
-expressions can therefore be evaluted before the comparisson, without
+expressions can therefore be evaluated before the comparison, without
 introducing any behavioral change. One minor detail is that 7 is a constant.
 Since the instruction doesn't allow immediates, we must move it to a register,
-but that is an easy fix. This ternary operation can be writting like so in psudo
+but that is an easy fix. This ternary operation can be writing like so in pseudo
 assembly:
 ```
 movq !x, __tmp1__
@@ -56,7 +56,7 @@ We implemented tests for all combinations of
 1. Ternary operation returns True or False
 2. Using Constants, Complex Operations, and `input()` as either conditions, true
    value and false value.
-An example using a return value of True, and `input()` as the False valye is
+An example using a return value of True, and `input()` as the False value is
 ```
 // TEST {"in": [2], "expected_out": [1]}
 var x;
@@ -89,8 +89,8 @@ At instruction selection we must now handle `AssignStmt` nodes containing
 a `CmovIfThenElseExpr` and convert them into a list of X86-instructions.
 
 The implementation is straight forward. First we create a destination variable,
-using the left hand side of the assignment. Next the two comparisson arguments
-are extracted, and the appropriate comparisson suffix is determined. 
+using the left hand side of the assignment. Next the two comparison arguments
+are extracted, and the appropriate comparison suffix is determined. 
 
 As previously discussed, the false expression is assigned as the default
 value to the destination using a simple `movq`. Meaning no special handling is
@@ -104,14 +104,14 @@ the `cmov` from %RAX to its destination.
 
 In short our implementation follows the below steps:
 1. Moves false expression as default value to destination
-2. Sets up the comparisson and `cmov` instruction
+2. Sets up the comparison and `cmov` instruction
 3. Fixes illegal instructions during patch-phase
 
 = Mandatory Task 2: Block layout and fall-through optimization
 
 == a)
 The algorithm we propose uses the compilers existing infrastructure from earlier
-stages to first compute a control flow graph CFG. Afterwhich we now have
+stages to first compute a control flow graph CFG. After which we now have
 collection of nodes, where edges indicate possible jumps to other nodes. We
 therefore suggest starting from the main block in the CFG, and applying a depth
 first search DFS.
@@ -122,7 +122,7 @@ is changed. On the other hand, edges with tail=True represent unconditional
 jumps at the end of a block. If the target of the jump is placed immediately
 after the current block, it can safely be removed.
 
-While exploring uotgoing edges, we therefore prioritize edges with tail=True. We
+While exploring outgoing edges, we therefore prioritize edges with tail=True. We
 in essence use DFS to create sequences of blocks directly reachable from their
 parents, while discovering all nodes.
 
