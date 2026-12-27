@@ -1,7 +1,32 @@
 import json
+import unittest
 from pathlib import Path
+from typing import Any
 
-from odenc import Language
+from odenc.ast import AstNode
+from odenc.langs import Language
+
+
+class MyTestCase(unittest.TestCase):
+    def assertDeepEqual(self, v1: Any, v2: Any) -> None:
+        d1 = self._to_dict(v1)
+        d2 = self._to_dict(v2)
+        self.assertEqual(d1, d2)
+
+    def _to_dict(self, a: Any, prefix: str = "") -> dict[str, Any]:
+        res = {}
+        for k, v in a.__dict__.items():
+            if isinstance(v, AstNode):
+                res.update(self._to_dict(v, prefix + k + "."))
+            elif isinstance(v, list):
+                for i, e in enumerate(v):
+                    if isinstance(e, str):
+                        res[prefix + k + f"[{i}]"] = e
+                    else:
+                        res.update(self._to_dict(e, prefix + k + f"[{i}]."))
+            else:
+                res[prefix + k] = v
+        return res
 
 
 def search_test_programs_for(language: Language | str):
