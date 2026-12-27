@@ -140,3 +140,28 @@ instructions. If the instruction is an unconditional jump to the block which
 immediately follows, it is simply removed, allowing the block to fall through.
 
 Why does the algorithm not miss the optimization?
+Each node in the CFG have a single tail jump. A best case scenario would be to
+remove all of these tail jumps, and fall through. However, this is not always
+possible. For example two blocks with a tail pointing to the same third block.
+In this case we would have to choose either the first or second block to place
+before the third. Whatever we choose, we can only remove one jump, while keeping
+the other. By removing a tail-jump instruction from block $a$ to block $b$, we
+essentially create a new block $a b$, except the label for $b$ still exists. This
+allows other blocks to still jump to $b$, but they can never fall through to $b$
+anymore, because of $a$'s placement, so by accepting the arrangement of block $a
+b$, we gain one point (removed jump instruction), but we also loose the ability
+to gain a point from any other potential blocks pointing to $b$. Would we have
+chosen any other block $x$ pointing to $b$ in place of $a$, we would simply gain
+a point from $x$, but loose a point from $a$.
+
+Our algorithm chooses a permutation of blocks such that any change in the
+permutation cannot increase the points (removed jump instructions). That is
+because if follows the above principle of always choosing to get the point, and
+then only later taking paths that do not get points, just to try and discover
+more points. If any other algorithm where to exist that did not do as our does,
+it would at some point in the CFG choose to append a block without having a
+tail-jump to it. This would lead to a lost point. Example: Given blocks $a$,
+$b$, $c$ and $d$, with tail-jumps $a->b, b->c$ and $c->d$, the optimal solution
+is $a b c d$. Our algorithm does discover this solution, but if there were a
+different solution that chose a non-tail-jump where one was available, say
+$a c b d$, we would only loose points. In this case we would loose all three.
