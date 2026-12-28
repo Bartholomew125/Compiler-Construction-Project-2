@@ -1,3 +1,5 @@
+from typing import override
+
 import networkx as nx
 from networkx import DiGraph
 
@@ -558,3 +560,17 @@ class Compiler(compiler_cmp.Compiler):
                 bodies[name] = self.patch_block(func_or_block)
 
         return X86Program(bodies)
+
+    @override
+    def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
+        match instr:
+            # cmpq does not support immediates of more than 32-bit as the second
+            # argument. Thus we need to move it to a register first.
+            # argument. https://www.felixcloutier.com/x86/cmp
+            case Instr("cmpq", [Location(), Immediate(v)]):
+                return [
+                    Instr("movq", [Immediate(v), Reg("rax")]),
+                    Instr("cmpq", [instr.args[0], Reg("rax")]),
+                ]
+
+        return super().patch_instr(instr)

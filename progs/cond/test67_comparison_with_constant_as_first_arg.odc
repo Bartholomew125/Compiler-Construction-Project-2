@@ -1,0 +1,9 @@
+// TEST {"in": [38], "expected_out": [1]}
+var x;
+x = input();
+if (38 == x) {
+    print(1);
+}
+else {
+    print(0);
+}
