@@ -22,9 +22,7 @@ class Compiler(compiler_cond.Compiler):
             if is_tail and is_good:
                 front = prog.bodies.pop(u)
                 tail = prog.bodies.pop(v)
-                include_tail_label = any(
-                    True if v2 == v and u2 != u else False
-                    for u2, v2, _, _ in edges)
+                include_tail_label = any(v2 == v and u2 != u for u2, v2, _, _ in edges)
                 new_block = self.fto_replace_tail_jump_block(
                     front, v, tail, include_tail_label
                 )
@@ -59,18 +57,11 @@ class Compiler(compiler_cond.Compiler):
         is a tuple consisting of first the tail node, and then any other nodes.
         """
         nodes = sorted(
-            [
-                (name, False if not data.get("tail") else True)
-                for name, data in graph.adj[node].items()
-            ],
+            [(name, bool(data.get("tail"))) for name, data in graph.adj[node].items()],
             key=lambda n: n[1],
             reverse=True,
         )
-        return (
-            (nodes[0][0], list(map(lambda n: n[0], nodes[1:])))
-            if len(nodes) > 0
-            else None
-        )
+        return (nodes[0][0], [n[0] for n in nodes[1:]]) if len(nodes) > 0 else None
 
     def fto_replace_tail_jump_block(
         self, front: X86Block, tail_label: str, tail: X86Block, include_tail_label=False
