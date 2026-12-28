@@ -12,8 +12,7 @@ from pathlib import Path
 
 from odenc.langs import LangCond, LangCondFTO
 
-root = Path(__file__).parent.parent
-progs_path = root / "progs" / "generated_progs" / "programs.jsonl"
+progs_path = Path(__file__).parent / "generated_progs" / "programs.jsonl"
 
 progs = []
 
