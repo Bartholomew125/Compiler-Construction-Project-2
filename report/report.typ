@@ -183,3 +183,13 @@ generating a list of all the edges in the right order, then it goes through all
 of them and merges any nodes with a tail-jump between them. It also checks for
 any other edges to the tail block, to determine whether we can remove the tail
 blocks label, or we need to keep it because other blocks have jumps to it.
+
+== c)
+While trying to compile and link our generated programs, we noticed some of them
+were failing. This was because they had a constant as the first argument to a
+comparison. For example `38 < x` or `38 == x`. This resulted in an immediate
+value as the second argument of the `cmpq` instruction. However, this is not
+supported for 64-bit immediate values, and thus we needed to patch it. It turns
+out a patch was already made for immediates compared with immediates in
+_LangCmp_, so we just fixed that patch to support any X86 argument as the first
+argument of the comparison.
