@@ -1,20 +1,16 @@
 import json
 import unittest
+from dataclasses import fields, is_dataclass
 from pathlib import Path
 from typing import Any
 
-from odenc.ast import AstNode
 from odenc.langs import Language
 
-from dataclasses import fields, is_dataclass
-from typing import Any
 
 class MyTestCase(unittest.TestCase):
     def assertDeepEqual(self, v1: Any, v2: Any) -> None:
         d1 = self._to_plain(v1)
         d2 = self._to_plain(v2)
-        print(d1)
-        print(d2)
         self.assertDictEqual(d1, d2)
 
     def _to_plain(self, a: Any) -> Any:

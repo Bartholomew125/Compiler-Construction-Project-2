@@ -1,5 +1,14 @@
 from odenc.langs.lang_cond_fto.compiler import Compiler
-from odenc.x86_ast import AsmLabel, Comment, Immediate, Instr, Jump, JumpIf, X86Block, X86Program
+from odenc.x86_ast import (
+    AsmLabel,
+    Comment,
+    Immediate,
+    Instr,
+    Jump,
+    JumpIf,
+    X86Block,
+    X86Program,
+)
 from tests.utils import MyTestCase
 
 
@@ -53,45 +62,38 @@ class TestLangCondFTO(MyTestCase):
         self.assertDeepEqual(actual, expected)
 
     def test_fallthrough_opt_program_2(self):
-        print()
         equal_label = "EQUAL_BLOCK"
         not_equal_label = "NOT_EQUAL_BLOCK"
         end_label = "END_BLOCK"
-        prog = X86Program({
-            "main": X86Block([
-                Instr("cmpq", [Immediate(0), Immediate(0)]),
-                JumpIf("eq", equal_label),
-                Jump(not_equal_label)
-            ]),
-            not_equal_label: X86Block([
-                Comment("Not Equal"),
-                Jump(end_label)
-            ]),
-            equal_label: X86Block([
-                Comment("Equal"),
-                Jump(not_equal_label)
-            ]),
-            end_label: X86Block([
-                Comment("The End")
-            ])
-        })
-        expected = X86Program({
-            "main": X86Block([
-                Instr("cmpq", [Immediate(0), Immediate(0)]),
-                JumpIf("eq", equal_label),
-                Comment(f"Inlined {not_equal_label}"),
-                AsmLabel(not_equal_label),
-                Comment("Not Equal"),
-                Comment(f"Inlined {end_label}"),
-                Comment("The End"),
-            ]),
-            equal_label: X86Block([
-                Comment("Equal"),
-                Jump(not_equal_label)
-            ])
-        })
+        prog = X86Program(
+            {
+                "main": X86Block(
+                    [
+                        Instr("cmpq", [Immediate(0), Immediate(0)]),
+                        JumpIf("eq", equal_label),
+                        Jump(not_equal_label),
+                    ]
+                ),
+                not_equal_label: X86Block([Comment("Not Equal"), Jump(end_label)]),
+                equal_label: X86Block([Comment("Equal"), Jump(not_equal_label)]),
+                end_label: X86Block([Comment("The End")]),
+            }
+        )
+        expected = X86Program(
+            {
+                "main": X86Block(
+                    [
+                        Instr("cmpq", [Immediate(0), Immediate(0)]),
+                        JumpIf("eq", equal_label),
+                        Comment(f"Inlined {not_equal_label}"),
+                        AsmLabel(not_equal_label),
+                        Comment("Not Equal"),
+                        Comment(f"Inlined {end_label}"),
+                        Comment("The End"),
+                    ]
+                ),
+                equal_label: X86Block([Comment("Equal"), Jump(not_equal_label)]),
+            }
+        )
         actual = Compiler().fallthrough_opt_program(prog)
-        print(actual)
-        print("============")
-        print(expected)
         self.assertDeepEqual(actual, expected)
