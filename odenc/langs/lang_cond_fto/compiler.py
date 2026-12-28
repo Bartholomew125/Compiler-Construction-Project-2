@@ -22,12 +22,9 @@ class Compiler(compiler_cond.Compiler):
             if is_tail and is_good:
                 front = prog.bodies.pop(u)
                 tail = prog.bodies.pop(v)
-                include_tail_label = False
-                for u2, v2, _, _ in edges:
-                    if u2 == u and v2 == v:
-                        continue
-                    if v2 == v:
-                        include_tail_label = True
+                include_tail_label = any(
+                    True if v2 == v and u2 != u else False
+                    for u2, v2, _, _ in edges)
                 new_block = self.fto_replace_tail_jump_block(
                     front, v, tail, include_tail_label
                 )
