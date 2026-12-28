@@ -19,6 +19,7 @@ from odenc.x86_ast import (
     Location,
     Reg,
     Variable,
+    X86Arg,
     X86Instr,
 )
 
@@ -84,10 +85,13 @@ class Compiler(compiler_ops.Compiler):
 
     def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
         match instr:
-            case Instr("cmpq", [Immediate(a), Immediate(b)]):
+            # cmpq does not support immediates of more than 32-bit as the second
+            # argument. Thus we need to move it to a register first.
+            # argument. https://www.felixcloutier.com/x86/cmp
+            case Instr("cmpq", [X86Arg(), Immediate(v)]):
                 return [
-                    Instr("movq", [Immediate(b), Reg("rax")]),
-                    Instr("cmpq", [Immediate(a), Reg("rax")]),
+                    Instr("movq", [Immediate(v), Reg("rax")]),
+                    Instr("cmpq", [instr.args[0], Reg("rax")]),
                 ]
 
             case _:
