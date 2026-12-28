@@ -24,6 +24,9 @@ class MyTestCase(unittest.TestCase):
                         res[prefix + k + f"[{i}]"] = e
                     else:
                         res.update(self._to_dict(e, prefix + k + f"[{i}]."))
+            elif isinstance(v, dict):
+                for vv in v.values():
+                    res.update(self._to_dict(vv, prefix + k + "."))
             else:
                 res[prefix + k] = v
         return res
