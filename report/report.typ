@@ -192,4 +192,6 @@ value as the second argument of the `cmpq` instruction. However, this is not
 supported for 64-bit immediate values, and thus we needed to patch it. It turns
 out a patch was already made for immediates compared with immediates in
 _LangCmp_, so we just fixed that patch to support any X86 argument as the first
-argument of the comparison.
+argument of the comparison. #cite(<cmp>)
+
+#bibliography("refs.bib")
