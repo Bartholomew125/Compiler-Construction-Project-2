@@ -6,7 +6,7 @@ start_before=$(date +%s%N)
 # Looping over files in bash: https://stackoverflow.com/questions/8512462/looping-through-all-files-in-a-directory
 for prog in experiments/compiled_programs/before_fto/*; do
     echo "$prog"
-    "$prog" < experiments/compiled_programs/inputs.txt
+    "$prog" < experiments/inputs.txt
 done
 
 end_before=$(date +%s%N)
