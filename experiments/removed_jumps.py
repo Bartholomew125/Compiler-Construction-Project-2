@@ -7,13 +7,12 @@ We therefore measure:
     instrs_before_FTO - instrs_after_FTO
 """
 
-from pathlib import Path
 import json
+from pathlib import Path
 
 from odenc.langs import LangCond, LangCondFTO
 
-
-root = Path(__file__).parent.parent 
+root = Path(__file__).parent.parent
 progs_path = root / "progs" / "generated_progs" / "programs.jsonl"
 
 progs = []
