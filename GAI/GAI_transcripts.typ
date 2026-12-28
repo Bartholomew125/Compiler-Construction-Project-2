@@ -64,6 +64,7 @@ I can't see the cause of the duplicated values in this function alone. One possi
 `fields()` only includes declared dataclass fields. If you set extra attributes on `self`, they won't be compared.
 
 == Prompt 2
+````text
 You are given the following programming language:
 
 1) Variables must be declared using "var", multiple variables can be declared on the same line, they should however be separated using commas, the declaration ends with ";", variable declaration is only supported on one line before any code is written.
@@ -163,4 +164,5 @@ your spec, then verify line counts and nesting.
 
 The 50 programs are in programs.jsonl, one per line, each as {"program": "..."}.
 
-+ the file itself (The file is called generated_progs.jsonl)
++ the file itself (The file is called generated_progs.jsonl in the code base)
+````
