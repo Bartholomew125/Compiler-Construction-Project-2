@@ -119,7 +119,7 @@ In short our implementation follows the below steps:
 
 == a)
 The algorithm we propose uses the compilers existing infrastructure from earlier
-stages to first compute a control flow graph CFG. After which we now have
+stages to first compute a control flow graph (CFG). After which we now have
 collection of nodes, where edges indicate possible jumps to other nodes. We
 therefore suggest starting from the `main` block in the CFG, and applying a
 depth first search DFS.
@@ -134,13 +134,13 @@ While exploring outgoing edges, we therefore prioritize edges with `tail=True`.
 We in essence use DFS to create sequences of blocks directly reachable from
 their parents, while discovering all nodes.
 
-After which, the discovery obtained from DFS determine the final order of
-blocks. We now sequentially iterate the blocks, and inspect their final
-instructions. If the instruction is an unconditional jump to the block which
-immediately follows, it is simply removed, allowing the block to fall through.
+The discovery obtained from DFS determines the final order of blocks. We now
+sequentially iterate the blocks, and inspect their final instructions. If the
+instruction is an unconditional jump to the block which immediately follows, it
+is simply removed, allowing the block to fall through.
 
 Why does the algorithm not miss the optimization?
-Each node in the CFG have a single tail jump. A best case scenario would be to
+Each node in the CFG has a single tail jump. A best case scenario would be to
 remove all of these tail jumps, and fall through. However, this is not always
 possible. For example two blocks with a tail pointing to the same third block.
 In this case we would have to choose either the first or second block to place
@@ -156,7 +156,7 @@ a point from $x$, but loose a point from $a$.
 
 Our algorithm chooses a permutation of blocks such that any change in the
 permutation cannot increase the points (removed jump instructions). That is
-because if follows the above principle of always choosing to get the point, and
+because it follows the above principle of always choosing to get the point, and
 then only later taking paths that do not get points, just to try and discover
 more points. If any other algorithm where to exist that did not do as our does,
 it would at some point in the CFG choose to append a block without having a
@@ -165,3 +165,21 @@ $b$, $c$ and $d$, with tail-jumps $a->b, b->c$ and $c->d$, the optimal solution
 is $a b c d$. Our algorithm does discover this solution, but if there were a
 different solution that chose a non-tail-jump where one was available, say
 $a c b d$, we would only loose points. In this case we would loose all three.
+
+== b)
+We first found the method `dfs_edges` from the _NetworkX_ library. However, this
+method, given a starting node, was only able to choose the next child node based
+on the name of this node, without knowing the name of the starting node.
+
+Therefore we opted for creating our own DFS algorithm called
+`tail_first_traversal`. It recursively goes to the end of the graph from the
+start, and yields edges from the end and up. That is because when merging two
+blocks, we pop both from the program, and add one back with the label of the
+first block. By going from bottom to top, we keep the labels for the blocks we
+pop later.
+
+Our implementation of `fallthrough_opt_program` then uses our DFS algorithm for
+generating a list of all the edges in the right order, then it goes through all
+of them and merges any nodes with a tail-jump between them. It also checks for
+any other edges to the tail block, to determine whether we can remove the tail
+blocks label, or we need to keep it because other blocks have jumps to it.
