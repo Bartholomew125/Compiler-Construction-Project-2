@@ -3,7 +3,7 @@ set -xe
 
 cd `dirname $0`
 
-uv run python -m unittest tests.test_lang_cond_cmov_compiler -vf
+uv run python -m unittest discover tests.units -vf
 uv run python -m unittest tests.test_compilers -vf
 uv run python -m unittest tests.test_interpreters -vf
 
