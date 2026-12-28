@@ -14,9 +14,9 @@ from odenc.ast import (
 )
 from odenc.langs.lang_cond_cmov.pretty import PrettyPrinter
 from odenc.x86_ast import (
-    Reg,
     Immediate,
     Instr,
+    Reg,
     Variable,
     X86Instr,
     X86Program,
@@ -101,10 +101,12 @@ class Compiler(compiler_cond.Compiler):
     def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
         cmovs = ["cmove", "cmovne", "cmovl", "cmovg", "cmovle", "cmovge"]
         match instr:
-            case Instr(cmov, [src, dest]) if cmov in cmovs and isinstance(src, Immediate):
+            case Instr(cmov, [src, dest]) if cmov in cmovs and isinstance(
+                src, Immediate
+            ):
                 return [
                     Instr("movq", [src, Reg("rax")]),
-                    Instr(cmov, [Reg("rax"), dest])
+                    Instr(cmov, [Reg("rax"), dest]),
                 ]
 
             case _:

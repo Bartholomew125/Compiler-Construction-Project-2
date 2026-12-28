@@ -393,8 +393,8 @@ class Compiler(compiler_cmp.Compiler):
 
     def compute_control_flow_graph(
         self, prog: X86Program, start: str, tail_only=False
-    ) -> DiGraph:
-        graph = DiGraph()
+    ) -> DiGraph[str]:
+        graph: DiGraph[str] = DiGraph()
 
         unexplored: list[str] = [start]
         seen_nodes: set[str] = {
