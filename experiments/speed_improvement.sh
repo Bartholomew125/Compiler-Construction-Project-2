@@ -1,12 +1,16 @@
 #!/bin/bash
 
+ITERATIONS=100
+
 # Measuring time in bash: https://unix.stackexchange.com/questions/744650/measuring-execution-time-of-bash-and-custom-shell
 start_before=$(date +%s%N)
 
 # Looping over files in bash: https://stackoverflow.com/questions/8512462/looping-through-all-files-in-a-directory
 for prog in experiments/compiled_programs/before_fto/*; do
     echo "$prog"
-    "$prog" < experiments/inputs.txt
+    for ((i=1;i<=ITERATIONS;i++)); do
+        "$prog" < experiments/inputs.txt > /dev/null
+    done
 done
 
 end_before=$(date +%s%N)
@@ -17,7 +21,10 @@ start_after=$(date +%s%N)
 
 for prog in experiments/compiled_programs/after_fto/*; do
     echo "$prog"
-    "$prog" < experiments/inputs.txt
+    # https://stackoverflow.com/questions/169511/how-do-i-iterate-over-a-range-of-numbers-defined-by-variables-in-bash
+    for ((i=1;i<=ITERATIONS;i++)); do
+        "$prog" < experiments/inputs.txt > /dev/null
+    done
 done
 
 end_after=$(date +%s%N)
