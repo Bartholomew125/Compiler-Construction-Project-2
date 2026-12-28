@@ -1,5 +1,4 @@
-= 15:30 28 December : Claude Sonnet 5.6
-== Prompt 1
+= Prompt 1
 I have the following python function for converting anything (specifically used for dataclasses) into a dictionary, such that it can be easily compared with unittests own assertDictEqual method.
 
 ```python
@@ -25,7 +24,7 @@ def _to_dict(self, a: Any, prefix: str = "") -> dict[str, Any]:
 However, it does not perform as  expected, sometimes the prefixes seem wrong, and values are duplicated. Is there a better way of doing this kind of comparison?
 It is for this project, not possible to change eq=True for the dataclasses.
 
-== Response 1
+= Response 1
 Yes: don't flatten. Convert to nested plain dicts and lists, and let `unittest` produce the diff.
 
 ```python
@@ -63,21 +62,25 @@ I can't see the cause of the duplicated values in this function alone. One possi
 
 `fields()` only includes declared dataclass fields. If you set extra attributes on `self`, they won't be compared.
 
-== Prompt 2
-````text
+= Prompt 2
 You are given the following programming language:
 
 1) Variables must be declared using "var", multiple variables can be declared on the same line, they should however be separated using commas, the declaration ends with ";", variable declaration is only supported on one line before any code is written.
 Example: 
+```
 var x, y, my_var, x_2;
+```
 
 2) Declared variables can be assigned values using "=", variables can be reassigned, mathematical operations and binary operations are supported, user input is available too.
 Here are some examples:
+```
 x = 10;
 y = input();
 my_var = (x + y) * 10 << 4
+```
 
 3) Following mathematical, bitwise, and logical operations are supported:
+```
 + 
 - 
 * 
@@ -88,28 +91,36 @@ my_var = (x + y) * 10 << 4
 
 ||
 &&
+```
 
 4) For comparisons you may use:
+```
 <
 >
 <=
 >=
 ==
 !=
+```
 
 5) Values can be printed in the STD using print().
 Examples: 
+```
 print(b);
 print(10 * 7 - 2)
+```
 
 6) Conditional statements are allowed. You can choose between:
 
+```
 if condition {
     statement1;
     statement2;
 } 
+```
 
 And:
+```
 if condition {
     statement1;
     statement2;
@@ -117,6 +128,7 @@ if condition {
 } else {
     statement1;
 }
+```
 
 They are allowed to be nested
 
@@ -124,7 +136,9 @@ They are allowed to be nested
 cond ? expr_true : expr_false
 
 Example: 
+```
 v22 = (v22 & v14 ? v13 + v10 : v23 + v13);
+```
 
 8) Conditions may contain:
 comparison operations
@@ -133,6 +147,7 @@ ternary operations
 bitwise operations
 
 9) Here is a mini program
+```
 var x, y, result;
 
 x = input();
@@ -152,6 +167,7 @@ if (result > 20 && x != y) {
 
 result = (result > 10 ? result << 2 : result + 5);
 print(result);
+```
 
 Your task is now to generate 50 programs in this language. Each programs
 can be anywhere between 20-100 lines of code. Make sure programs are not
@@ -164,5 +180,4 @@ your spec, then verify line counts and nesting.
 
 The 50 programs are in programs.jsonl, one per line, each as {"program": "..."}.
 
-+ the file itself (The file is called generated_progs.jsonl in the code base)
-````
+\+ the file itself (The file is called generated_progs.jsonl in the code base)
