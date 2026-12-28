@@ -24,7 +24,7 @@ end_after=$(date +%s%N)
 time_after=$((end_after-start_after))
 
 
-difference=$((time_after-time_before))
+difference=$((time_before-time_after))
 
 # Convert nano to milli sec
 echo "Before FTO: $((time_before/1000000)) ms"
