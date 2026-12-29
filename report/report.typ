@@ -38,7 +38,8 @@ only requires a user input if the condition is false, but upon replacing it with
 a conditional move, we would force a user input regardless of the condition,
 effectively changing the programs behavior.
 
-On the other hand it would be quite beneficial to replace "`1 < 2 ? 7 : x * y + 5`".
+On the other hand it would be quite beneficial to replace 
+"`1 < 2 ? 7 : x + y + 5`".
 Although the false expression ends up as a _BlockExpr_ after rco, since we
 would need temporary variables, it is a safe block with no side effects. Both
 expressions can therefore be evaluated before the comparison, without
@@ -47,16 +48,16 @@ Since the instruction doesn't allow immediates, we must move it to a register,
 but that is an easy fix. This ternary operation can be writing like so in pseudo
 assembly:
 ```
-movq !x, __tmp1__
-mulq !y, __tmp1__
-addq $5, __tmp1__
+movq !x, %rcx
+addq !y, %rcx
+addq $5, %rcx
 
-movq $7, __tmp2__
+movq $7, %rbx
 
-cmpq $1, $2
-cmovlq __tmp2__, __tmp1__
+cmpq $2, $1
+cmovlq %rcx, %rbx
 ```
-The result then lives in `__tmp1__`.
+The result then lives in `%rbx`.
 
 == b)
 We implemented tests for all combinations of
