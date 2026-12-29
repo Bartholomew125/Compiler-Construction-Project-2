@@ -192,39 +192,41 @@ are no functions in the language, it wasn't necessary.
 == c)
 Using Claude Sonnet 5.6 we have generated 50 programs in our supported language
 ranging from 20-100 lines of code. Our experiments are premised on the generated
-programs rather than unit tests, to get a more realistic understanding of the FTO
-performance. While trying to compile and link our generated programs,
-we noticed some of them were failing. This was because they had a constant as
-the first argument to a comparison. For example `38 < x` or `38 == x`. This
-resulted in an immediate value as the second argument of the `cmpq` instruction.
-However, this is not supported for 64-bit immediate values, and thus we needed to
-patch it. It turns out a patch was already made for immediates compared with immediates
-in _LangCmp_, so we just fixed that patch to support any X86 argument as the first
-argument of the comparison. #cite(<cmp>) 
+programs rather than unit tests, to get a more realistic understanding of the
+_FTO_ performance. While trying to compile and link our generated programs, we
+noticed some of them were failing. This was because they had a constant as the
+first argument to a comparison. For example `38 < x` or `38 == x`. This resulted
+in an immediate value as the second argument of the `cmpq` instruction. However,
+this is not supported for 64-bit immediate values, and thus we needed to patch
+it. It turns out a patch was already made for immediates compared with
+immediates in _LangCmp_, so we just fixed that patch to support any X86 argument
+as the first argument of the comparison. #cite(<cmp>) 
 
-The first experiment quantifies the number of jumps removed by our FTO optimization. The
-idea is simple. Each generated program is compiled using both lang_cond and lang_cond_fto.
-We then count the number of instructions in the resulting X86Programs and compute the
-difference. From our 50 generated programs we learned that:
+The first experiment quantifies the number of jumps removed by our _FTO_
+optimization. The idea is simple. Each generated program is compiled using both
+`lang_cond` and `lang_cond_fto`. We then count the number of instructions in the
+resulting X86 Programs and compute the difference. From our 50 generated programs
+we learned that:
 1. The minimum number of jumps removed was 3
 2. The maximum number of jumps removed was 53
 3. In average we removed 16.4 jumps
 
-From this we can conclude that every single program is affected by our FTO.
+From this we can conclude that every single program is affected by our _FTO_.
 
-The second experiment calculates the speedup and consits of two scripts. The first script
-compile_and_link_generated_progs.py compiles and links the generated programs again using
-both lang_cond and lang_cond_fto. The resulting executables are stored in separate two
-directories, before_fto and after_fto. Our second script speed_improvement.sh executes 
-all 50 programs from each directory using the same input data. Here we measure the total 
+The second experiment calculates the speedup and consits of two scripts. The
+first script `compile_and_link_generated_progs.py` compiles and links the
+generated programs again using both `lang_cond` and `lang_cond_fto`. The
+resulting executables are stored in two separate directories, `before_fto` and
+`after_fto`. Our second script `speed_improvement.sh` executes all 50 programs
+from each directory using the same input data. Here we measure the total
 execution time for each directory and then calculate the difference. Each single
 program was executed 100 times to ensure stable measurements. On CPU we get:
 
-1. Before FTO: 6911 ms
-2. After FTO: 6543 ms
+1. Before _FTO_: 6911 ms
+2. After _FTO_: 6543 ms
 3. Difference: 367 ms.
 
-Giving us an improvement of roughly 5% on our toy examples. We imagine this will rise
-significantly with the size and complexity of programs.
+Giving us an improvement of roughly 5% on our toy examples. We imagine this will
+rise significantly with the size and complexity of programs.
 
 #bibliography("refs.bib")
