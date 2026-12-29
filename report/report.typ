@@ -185,6 +185,10 @@ of them and merges any nodes with a tail-jump between them. It also checks for
 any other edges to the tail block, to determine whether we can remove the tail
 blocks label, or we need to keep it because other blocks have jumps to it.
 
+We only support the `X86Block` basic block, and not the `X86Function`. We don't
+believe it would be to difficult to add support for, but since there currently
+are no functions in the language, it wasn't necessary.
+
 == c)
 Using Claude Sonnet 5.6 we have generated 50 programs in our supported language
 ranging from 20-100 lines of code. Our experiments are premised on the generated
