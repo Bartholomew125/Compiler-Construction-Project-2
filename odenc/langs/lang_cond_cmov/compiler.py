@@ -50,12 +50,7 @@ class Compiler(compiler_cond.Compiler):
         )
 
     def mark_cmov_ternary_block(self, block: Block) -> Block:
-        new_stmts = []
-
-        for stmt in block.stmts:
-            new_stmts.append(self.mark_cmov_ternary_stmt(stmt))
-
-        return Block(new_stmts)
+        return Block([self.mark_cmov_ternary_stmt(stmt) for stmt in block.stmts])
 
     def mark_cmov_ternary_stmt(self, stmt: Stmt) -> Stmt:
         match stmt:
@@ -67,13 +62,12 @@ class Compiler(compiler_cond.Compiler):
 
     def mark_cmov_ternary_expr(self, expr: Expr) -> Expr:
         match expr:
-            case IfThenElseExpr(condition, true, false):
-                if (
-                    isinstance(condition, CompareOp)
-                    and isinstance(true, (Constant, VarValue))
-                    and isinstance(false, (Constant, VarValue))
-                ):
-                    return CMovIfThenElseExpr(condition, true, false)
+            case IfThenElseExpr(condition, true, false) if (
+                isinstance(condition, CompareOp)
+                and isinstance(true, (Constant, VarValue))
+                and isinstance(false, (Constant, VarValue))
+            ):
+                return CMovIfThenElseExpr(condition, true, false)
 
         # No other expr is turned into a conditional move
         return expr
@@ -99,9 +93,8 @@ class Compiler(compiler_cond.Compiler):
         return super().isel_stmt(stmt)
 
     def patch_instr(self, instr: X86Instr) -> list[X86Instr]:
-        cmovs = ["cmove", "cmovne", "cmovl", "cmovg", "cmovle", "cmovge"]
         match instr:
-            case Instr(cmov, [src, dest]) if cmov in cmovs and isinstance(
+            case Instr(cmov, [src, dest]) if cmov.startswith("cmov") and isinstance(
                 src, Immediate
             ):
                 return [
@@ -109,5 +102,4 @@ class Compiler(compiler_cond.Compiler):
                     Instr(cmov, [Reg("rax"), dest]),
                 ]
 
-            case _:
-                return super().patch_instr(instr)
+        return super().patch_instr(instr)

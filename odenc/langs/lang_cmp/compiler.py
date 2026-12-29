@@ -19,7 +19,6 @@ from odenc.x86_ast import (
     Location,
     Reg,
     Variable,
-    X86Arg,
     X86Instr,
 )
 
@@ -88,10 +87,10 @@ class Compiler(compiler_ops.Compiler):
             # cmpq does not support immediates of more than 32-bit as the second
             # argument. Thus we need to move it to a register first.
             # argument. https://www.felixcloutier.com/x86/cmp
-            case Instr("cmpq", [X86Arg(), Immediate(v)]):
+            case Instr("cmpq", [arg, Immediate(v)]):
                 return [
                     Instr("movq", [Immediate(v), Reg("rax")]),
-                    Instr("cmpq", [instr.args[0], Reg("rax")]),
+                    Instr("cmpq", [arg, Reg("rax")]),
                 ]
 
             case _:
